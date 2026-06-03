@@ -4,7 +4,9 @@
 --
 -- Then copy each user's UUID from Authentication > Users, replace
 -- ADVERTISER_AUTH_USER_ID and ADMIN_AUTH_USER_ID below, uncomment the
--- statements, and run this file in the Supabase SQL Editor.
+-- statements, and run this file in the Supabase SQL Editor. The admin
+-- profile and approved demo advertiser are seeded through this admin
+-- context; public self-inserts are restricted to advertiser/pending rows.
 
 -- insert into public.profiles (id, email, role, display_name)
 -- values

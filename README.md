@@ -7,7 +7,7 @@
 3. Create two Auth users in Authentication:
    - `advertiser@example.com` / `password123`
    - `admin@example.com` / `password123`
-4. Copy both Auth user IDs into `supabase/seed.sql`, uncomment the seed statements, and run them in the SQL Editor.
+4. Copy both Auth user IDs into `supabase/seed.sql`, uncomment the seed statements, and run them in the SQL Editor. The admin profile is intentionally created through the SQL Editor/admin context; public self-inserted profiles are restricted to the `advertiser` role.
 5. Create `.env.local`:
 
 ```env
@@ -22,7 +22,7 @@ npm install
 npm run dev
 ```
 
-Order and payment state changes are handled by app server actions. Review decisions, active dates, review reasons, and manual status controls are admin-only operations in the database policies.
+Order and payment state changes are handled by app server actions. Mock payment completion uses the `complete_mock_payment` database RPC so paid payments and `pending_review` order transitions happen together under controlled ownership checks. Review decisions, active dates, review reasons, and manual status controls are admin-only operations in the database policies.
 
 ## Demo Script
 

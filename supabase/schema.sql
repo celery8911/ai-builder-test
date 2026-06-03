@@ -140,6 +140,14 @@ create table if not exists public.admin_reviews (
   created_at timestamptz not null default now()
 );
 
+create index if not exists advertisers_owner_user_id_idx on public.advertisers (owner_user_id);
+create index if not exists ad_orders_created_by_idx on public.ad_orders (created_by);
+create index if not exists ad_orders_advertiser_id_idx on public.ad_orders (advertiser_id);
+create index if not exists payments_order_id_idx on public.payments (order_id);
+create index if not exists payments_advertiser_id_idx on public.payments (advertiser_id);
+create index if not exists ad_metrics_order_id_idx on public.ad_metrics (order_id);
+create index if not exists admin_reviews_order_id_idx on public.admin_reviews (order_id);
+
 create or replace function public.touch_updated_at()
 returns trigger
 language plpgsql
@@ -235,6 +243,10 @@ begin
     return new;
   end if;
 
+  if current_setting('app.complete_mock_payment', true) = 'on' then
+    return new;
+  end if;
+
   if old.created_by is distinct from auth.uid() then
     raise exception 'Advertisers can update only their own orders.';
   end if;
@@ -262,6 +274,58 @@ create trigger ad_orders_enforce_advertiser_update_limits
 before update on public.ad_orders
 for each row execute function public.enforce_advertiser_order_update_limits();
 
+create or replace function public.complete_mock_payment(p_order_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  selected_order public.ad_orders%rowtype;
+begin
+  select *
+  into selected_order
+  from public.ad_orders
+  where id = p_order_id
+    and created_by = auth.uid()
+    and status in ('unpaid', 'payment_processing')
+  for update;
+
+  if not found then
+    raise exception 'Order is not eligible for mock payment completion.';
+  end if;
+
+  perform set_config('app.complete_mock_payment', 'on', true);
+
+  insert into public.payments (
+    order_id,
+    advertiser_id,
+    amount,
+    currency,
+    status,
+    provider,
+    paid_at
+  )
+  values (
+    selected_order.id,
+    selected_order.advertiser_id,
+    selected_order.budget_amount,
+    selected_order.currency,
+    'paid',
+    'mock',
+    now()
+  );
+
+  update public.ad_orders
+  set status = 'pending_review'
+  where id = selected_order.id;
+end;
+$$;
+
+revoke execute on function public.complete_mock_payment(uuid) from public;
+revoke execute on function public.complete_mock_payment(uuid) from anon;
+grant execute on function public.complete_mock_payment(uuid) to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.advertisers enable row level security;
 alter table public.ad_orders enable row level security;
@@ -277,7 +341,10 @@ using (id = auth.uid() or public.is_admin());
 drop policy if exists "profiles insert own" on public.profiles;
 create policy "profiles insert own"
 on public.profiles for insert
-with check (id = auth.uid());
+with check (
+  id = auth.uid()
+  and role = 'advertiser'
+);
 
 drop policy if exists "profiles update own or admin" on public.profiles;
 create policy "profiles update own or admin"
@@ -293,7 +360,13 @@ using (owner_user_id = auth.uid() or public.is_admin());
 drop policy if exists "advertisers insert own" on public.advertisers;
 create policy "advertisers insert own"
 on public.advertisers for insert
-with check (owner_user_id = auth.uid());
+with check (
+  public.is_admin()
+  or (
+    owner_user_id = auth.uid()
+    and verification_status = 'pending'
+  )
+);
 
 drop policy if exists "advertisers update own or admin" on public.advertisers;
 create policy "advertisers update own or admin"
@@ -309,7 +382,22 @@ using (created_by = auth.uid() or public.is_admin());
 drop policy if exists "orders insert own" on public.ad_orders;
 create policy "orders insert own"
 on public.ad_orders for insert
-with check (created_by = auth.uid());
+with check (
+  public.is_admin()
+  or (
+    created_by = auth.uid()
+    and status in ('draft', 'unpaid')
+    and review_reason is null
+    and starts_at is null
+    and ends_at is null
+    and exists (
+      select 1
+      from public.advertisers
+      where advertisers.id = ad_orders.advertiser_id
+        and advertisers.owner_user_id = auth.uid()
+    )
+  )
+);
 
 drop policy if exists "orders update own or admin" on public.ad_orders;
 drop policy if exists "orders update draft cancel or admin" on public.ad_orders;
@@ -352,7 +440,10 @@ with check (
     select 1
     from public.ad_orders
     where ad_orders.id = payments.order_id
+      and ad_orders.advertiser_id = payments.advertiser_id
       and ad_orders.created_by = auth.uid()
+      and payments.provider = 'mock'
+      and payments.status in ('unpaid', 'processing')
   )
 );
 
