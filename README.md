@@ -7,7 +7,7 @@
 3. Create two Auth users in Authentication:
    - `advertiser@example.com` / `password123`
    - `admin@example.com` / `password123`
-4. Copy both Auth user IDs into `supabase/seed.sql`, uncomment the seed statements, and run them in the SQL Editor. The admin profile is intentionally created through the SQL Editor/admin context; public self-inserted profiles are restricted to the `advertiser` role.
+4. Copy both Auth user IDs into `supabase/seed.sql`, uncomment the seed statements, and run them in the SQL Editor. Profile rows are created automatically by the `auth.users` trigger with the `advertiser` role; the seed SQL updates the admin account's profile to `admin`.
 5. Create `.env.local`:
 
 ```env

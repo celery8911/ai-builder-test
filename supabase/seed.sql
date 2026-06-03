@@ -2,11 +2,12 @@
 --   advertiser@example.com / password123
 --   admin@example.com / password123
 --
--- Then copy each user's UUID from Authentication > Users, replace
--- ADVERTISER_AUTH_USER_ID and ADMIN_AUTH_USER_ID below, uncomment the
--- statements, and run this file in the Supabase SQL Editor. The admin
--- profile and approved demo advertiser are seeded through this admin
--- context; public self-inserts are restricted to advertiser/pending rows.
+-- The auth trigger in supabase/schema.sql automatically creates advertiser
+-- profile rows for both users. Then copy each user's UUID from Authentication
+-- > Users, replace ADVERTISER_AUTH_USER_ID and ADMIN_AUTH_USER_ID below,
+-- uncomment the statements, and run this file in the Supabase SQL Editor.
+-- This seed updates the admin user's trigger-created profile to role='admin'
+-- and creates the approved demo advertiser.
 
 -- insert into public.profiles (id, email, role, display_name)
 -- values
