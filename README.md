@@ -1,5 +1,14 @@
 # AI Builder Advertiser Self-Onboarding MVP
 
+## Delivery Docs
+
+- [Product overview](docs/product-overview.md)
+- [Database structure](docs/database-structure.md)
+- [User flows](docs/user-flows.md)
+- [Next-stage recommendations](docs/next-stage.md)
+- [Design spec](docs/superpowers/specs/2026-06-03-advertiser-self-onboarding-design.md)
+- [Implementation plan](docs/superpowers/plans/2026-06-03-advertiser-self-onboarding-implementation.md)
+
 ## Setup
 
 1. Create a new Supabase Cloud project.
@@ -22,7 +31,7 @@ npm install
 npm run dev
 ```
 
-Order and payment state changes are handled by app server actions. Mock payment completion uses the `complete_mock_payment` database RPC so paid payments and `pending_review` order transitions happen together under controlled ownership checks. Review decisions, active dates, review reasons, and manual status controls are admin-only operations in the database policies.
+Order and payment state changes are handled by app server actions. Mock payment completion uses the `complete_mock_payment` database RPC so paid payments and `pending_review` order transitions happen together under controlled ownership checks. Review decisions, active dates, review reasons, and manual status controls use the `admin_review_order` database RPC and admin-only policies.
 
 ## Demo Script
 
