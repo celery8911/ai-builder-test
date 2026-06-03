@@ -442,8 +442,11 @@ with check (
     where ad_orders.id = payments.order_id
       and ad_orders.advertiser_id = payments.advertiser_id
       and ad_orders.created_by = auth.uid()
+      and payments.amount = ad_orders.budget_amount
+      and payments.currency = ad_orders.currency
       and payments.provider = 'mock'
       and payments.status in ('unpaid', 'processing')
+      and payments.paid_at is null
   )
 );
 
