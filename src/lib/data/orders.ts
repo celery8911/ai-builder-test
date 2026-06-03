@@ -28,7 +28,7 @@ type OrderInsertPayload = {
   invoice_name: string;
   invoice_email: string;
   invoice_address: string;
-  status: "unpaid";
+  status: "draft" | "unpaid";
   review_reason: null;
   starts_at: null;
   ends_at: null;
@@ -159,7 +159,7 @@ function duplicatePayload(userId: string, existing: AdOrder): OrderInsertPayload
     invoice_name: existing.invoice_name,
     invoice_email: existing.invoice_email,
     invoice_address: existing.invoice_address,
-    status: "unpaid",
+    status: "draft",
     review_reason: null,
     starts_at: null,
     ends_at: null

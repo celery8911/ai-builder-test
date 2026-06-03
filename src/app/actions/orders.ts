@@ -14,6 +14,10 @@ function orderPaymentRoute(orderId: string): Route {
   return `/orders/${orderId}/payment` as Route;
 }
 
+function orderRoute(orderId: string): Route {
+  return `/orders/${orderId}` as Route;
+}
+
 function redirectWithError(path: typeof NEW_ORDER_ROUTE, message: string): never {
   redirect(`${path}?error=${encodeURIComponent(message)}` as Route);
 }
@@ -45,5 +49,5 @@ export async function cancelOrderAction(formData: FormData) {
 export async function duplicateOrderAction(formData: FormData) {
   const profile = await requireProfile();
   const newOrderId = await duplicateOrder(profile.id, String(formData.get("order_id") ?? ""));
-  redirect(orderPaymentRoute(newOrderId));
+  redirect(orderRoute(newOrderId));
 }
