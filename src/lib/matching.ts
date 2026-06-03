@@ -29,8 +29,8 @@ export function scoreAdCandidate(input: { request: MatchRequest; ad: AdCandidate
   if (ad.projectTypes.includes(request.projectType)) score += 10;
 
   score += Math.min(Math.max(ad.budgetPriority, 0), 10) * 2;
-  score += Math.min(ad.ctr * 200, 10);
-  score += Math.min(ad.leadRate * 250, 10);
+  score += Math.min(Math.max(ad.ctr, 0) * 200, 10);
+  score += Math.min(Math.max(ad.leadRate, 0) * 250, 10);
   score -= Math.max(ad.exposurePenalty, 0);
 
   return Math.round(score);

@@ -65,11 +65,13 @@ describe("ad matching score", () => {
   it("caps CTR contribution at ten points", () => {
     expect(scoreAdCandidate({ request, ad: { ...neutralAd, ctr: 0.2 } })).toBe(10);
     expect(scoreAdCandidate({ request, ad: { ...neutralAd, ctr: 0.01 } })).toBe(2);
+    expect(scoreAdCandidate({ request, ad: { ...neutralAd, ctr: -0.01 } })).toBe(0);
   });
 
   it("caps lead-rate contribution at ten points", () => {
     expect(scoreAdCandidate({ request, ad: { ...neutralAd, leadRate: 0.2 } })).toBe(10);
     expect(scoreAdCandidate({ request, ad: { ...neutralAd, leadRate: 0.01 } })).toBe(3);
+    expect(scoreAdCandidate({ request, ad: { ...neutralAd, leadRate: -0.01 } })).toBe(0);
   });
 
   it("subtracts non-negative exposure penalty from the score", () => {

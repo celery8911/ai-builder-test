@@ -60,7 +60,11 @@ export type AdOrder = {
   duration_days: number;
   budget_amount: number;
   currency: string;
+  invoice_name: string;
+  invoice_email: string;
+  invoice_address: string;
   status: OrderStatus;
+  review_reason: string | null;
   starts_at: string | null;
   ends_at: string | null;
 };
