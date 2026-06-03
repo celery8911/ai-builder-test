@@ -3,7 +3,29 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/status-badge";
 import { requireAdmin } from "@/lib/auth";
-import { listAllOrders } from "@/lib/data/admin";
+import { listAllOrders, type AdminOrderListItem } from "@/lib/data/admin";
+import type { OrderStatus } from "@/lib/types";
+
+type AdminOrdersPageProps = {
+  searchParams?: Promise<{ status?: string | string[] }>;
+};
+
+const orderStatuses = [
+  "draft",
+  "unpaid",
+  "payment_processing",
+  "pending_review",
+  "active",
+  "paused",
+  "rejected",
+  "ended",
+  "cancelled",
+  "payment_failed",
+  "refunded"
+] satisfies OrderStatus[];
+
+const filterOptions = ["all", ...orderStatuses] as const;
+type StatusFilter = (typeof filterOptions)[number];
 
 function adminOrderRoute(orderId: string): Route {
   return `/admin/orders/${orderId}` as Route;
@@ -13,23 +35,64 @@ function formatCurrency(value: number, currency: string) {
   return new Intl.NumberFormat("en-CA", { currency, style: "currency" }).format(value);
 }
 
-function latestPaymentStatus(order: Awaited<ReturnType<typeof listAllOrders>>[number]) {
+function latestPaymentStatus(order: AdminOrderListItem) {
   return order.payments[0]?.status ?? "unpaid";
 }
 
-export default async function AdminOrdersPage() {
+function getSelectedStatus(searchParams?: { status?: string | string[] }): StatusFilter {
+  const rawStatus = searchParams?.status;
+  const status = Array.isArray(rawStatus) ? rawStatus[0] : rawStatus;
+
+  if (!status || status === "all") {
+    return "all";
+  }
+
+  return orderStatuses.includes(status as OrderStatus) ? (status as OrderStatus) : "all";
+}
+
+function statusFilterRoute(status: StatusFilter): Route {
+  return status === "all" ? "/admin/orders" : (`/admin/orders?status=${status}` as Route);
+}
+
+function statusFilterLabel(status: StatusFilter): string {
+  return status === "all" ? "All" : status.replaceAll("_", " ");
+}
+
+export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageProps) {
   const profile = await requireAdmin();
+  const selectedStatus = getSelectedStatus(await searchParams);
   const orders = await listAllOrders();
+  const filteredOrders = selectedStatus === "all" ? orders : orders.filter((order) => order.status === selectedStatus);
 
   return (
     <AppShell profile={profile}>
       <section className="rounded-lg bg-white p-6 shadow-sm">
-        <div>
-          <p className="text-sm font-medium text-steel">Admin</p>
-          <h1 className="mt-2 text-2xl font-semibold text-ink">Orders</h1>
+        <div className="flex flex-col gap-5">
+          <div>
+            <p className="text-sm font-medium text-steel">Admin</p>
+            <h1 className="mt-2 text-2xl font-semibold text-ink">Orders</h1>
+          </div>
+          <nav aria-label="Order status filters" className="flex flex-wrap gap-2">
+            {filterOptions.map((status) => {
+              const isSelected = status === selectedStatus;
+
+              return (
+                <Link
+                  aria-current={isSelected ? "page" : undefined}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium capitalize transition ${
+                    isSelected ? "bg-ink text-white" : "bg-mist text-steel hover:bg-slate-200 hover:text-ink"
+                  }`}
+                  href={statusFilterRoute(status)}
+                  key={status}
+                >
+                  {statusFilterLabel(status)}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {orders.length > 0 ? (
+        {filteredOrders.length > 0 ? (
           <div className="mt-6 overflow-hidden rounded-md border border-slate-200">
             <div className="hidden grid-cols-[1fr_200px_150px_130px_120px_100px] gap-4 bg-mist px-4 py-3 text-sm font-medium text-steel xl:grid">
               <span>Order</span>
@@ -40,7 +103,7 @@ export default async function AdminOrdersPage() {
               <span>Budget</span>
             </div>
             <div className="divide-y divide-slate-200">
-              {orders.map((order) => (
+              {filteredOrders.map((order) => (
                 <Link
                   className="grid gap-3 px-4 py-4 transition hover:bg-mist/60 xl:grid-cols-[1fr_200px_150px_130px_120px_100px] xl:items-center"
                   href={adminOrderRoute(order.id)}
@@ -65,7 +128,9 @@ export default async function AdminOrdersPage() {
             </div>
           </div>
         ) : (
-          <div className="mt-6 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">No campaign orders have been created.</div>
+          <div className="mt-6 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">
+            {orders.length > 0 ? "No orders match this status filter." : "No campaign orders have been created."}
+          </div>
         )}
       </section>
     </AppShell>

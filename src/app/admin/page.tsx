@@ -23,6 +23,7 @@ export default async function AdminOverviewPage() {
     (typeof trackedStatuses)[number],
     number
   >;
+  const reviewQueue = orders.filter((order) => order.status === "pending_review");
   const recentOrders = orders.slice(0, 6);
 
   return (
@@ -53,6 +54,37 @@ export default async function AdminOverviewPage() {
           <MetricCard label="Active" value={counts.active} />
           <MetricCard label="Rejected" value={counts.rejected} />
           <MetricCard label="Paused" value={counts.paused} />
+        </section>
+
+        <section className="rounded-lg bg-white p-6 shadow-sm">
+          <div className="flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-lg font-semibold text-ink">Review queue</h2>
+              <p className="mt-1 text-sm text-steel">Orders awaiting admin approval or rejection.</p>
+            </div>
+            <Link className="text-sm font-medium text-moss hover:text-ink" href={`${ADMIN_ORDERS_ROUTE}?status=pending_review` as Route}>
+              Open queue
+            </Link>
+          </div>
+
+          {reviewQueue.length > 0 ? (
+            <div className="mt-5 divide-y divide-slate-200">
+              {reviewQueue.map((order) => (
+                <Link className="grid gap-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={adminOrderRoute(order.id)} key={order.id}>
+                  <div>
+                    <p className="font-medium text-ink">{order.title}</p>
+                    <p className="mt-1 text-sm text-steel">{order.advertiser?.company_name ?? "Unknown advertiser"}</p>
+                  </div>
+                  <StatusBadge value={order.status} />
+                  <span className="text-sm text-steel">
+                    {order.target_city}, {order.target_country}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <div className="mt-5 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">No orders are waiting for review.</div>
+          )}
         </section>
 
         <section className="rounded-lg bg-white p-6 shadow-sm">
