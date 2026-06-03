@@ -1,54 +1,120 @@
-# User Flows
+# 用户流程与页面结构
 
-## Advertiser
+## 页面结构
 
-Register -> Sign in -> Complete profile -> Create order -> Pay -> Pending review -> Active campaign -> View metrics.
+公开页面：
 
-1. A new advertiser registers at `/register`.
-2. Supabase Auth creates the account, and the database trigger creates a default advertiser role profile.
-3. The advertiser signs in at `/login` and lands on `/dashboard`.
-4. The advertiser creates or updates company details at `/profile`.
-5. The advertiser creates an ad order at `/orders/new`, selecting country, city, service type, content contexts, project types, creative copy, target URL, duration, budget, and invoice details.
-6. The order is submitted as `unpaid`, then the advertiser completes the mock payment at `/orders/[id]/payment`.
-7. The `complete_mock_payment` RPC creates a paid payment record and moves the order to `pending_review`.
-8. The advertiser can view order detail, payment status, review status, review reason, and metric cards at `/orders/[id]` and `/dashboard`.
+- `/`：Demo 入口页。
+- `/login`：登录页。
+- `/register`：广告商注册页。
 
-Advertiser guardrails:
+广告商页面：
 
-- Advertisers see only their own company profile, orders, payments, metrics, and review records.
-- Draft orders can be submitted for payment, and existing orders can be duplicated into a new draft.
-- Unpaid orders can be cancelled.
-- Review fields, active dates, and advertiser verification cannot be self-approved.
+- `/dashboard`：广告商 Dashboard，展示公司摘要、订单数量、预算、曝光和询盘。
+- `/profile`：公司资料编辑页。
+- `/orders`：订单列表。
+- `/orders/new`：新建广告订单。
+- `/orders/[id]`：订单详情、广告预览、状态、支付和统计。
+- `/orders/[id]/payment`：Mock Payment 页面。
 
-## Admin
+Admin 页面：
 
-Sign in -> Review queue -> Open order -> Approve or reject -> Audit record saved -> Advertiser sees updated status.
+- `/admin`：审核概览与待审核队列。
+- `/admin/advertisers`：广告商列表。
+- `/admin/orders`：订单列表与状态过滤。
+- `/admin/orders/[id]`：订单审核详情页。
 
-1. An admin signs in at `/login`.
-2. Role guards route the admin to `/admin`.
-3. The admin reviews status counts and the pending queue at `/admin`.
-4. The admin can inspect advertisers at `/admin/advertisers` and all orders at `/admin/orders`.
-5. The admin opens `/admin/orders/[id]` to review advertiser details, targeting, payment records, creative preview, and review history.
-6. Approving a pending paid order calls `admin_review_order`, sets the order to `active`, and creates serving dates.
-7. Rejecting a pending order calls `admin_review_order`, sets the order to `rejected`, stores the reason, and writes an audit record.
-8. Pausing or ending eligible active/paused orders also goes through `admin_review_order` so the audit trail stays complete.
+## 广告商主流程
 
-## Matching
+```text
+登录
+-> Dashboard
+-> 完善公司资料
+-> 创建广告订单
+-> Mock Payment
+-> 订单进入 pending_review
+-> 等待 Admin 审核
+-> 查看 active 订单和数据统计
+```
 
-Page context -> Eligible ads -> Country/city/service/context/project matching -> Score -> Rank -> Return ad placements.
+广告商可以创建的广告订单字段包括：
 
-The current matching helper scores candidate ads by:
+- 投放国家
+- 投放城市
+- 服务类型
+- 内容场景
+- 项目类型
+- 广告标题
+- 广告描述
+- CTA 文案
+- 目标链接
+- 素材 URL
+- 投放周期
+- 预算
+- 发票信息
 
-- Country match.
-- City match.
-- Service type match.
-- Content context match.
-- Project type match.
-- Budget priority.
-- Click-through rate.
-- Lead rate.
-- Exposure penalty.
+## 订单管理流程
 
-Before a campaign can be matched for serving, it must be eligible: order `active`, payment `paid`, advertiser verification `approved`, and current time within `starts_at` and `ends_at`.
+广告商可以：
 
-The MVP does not yet expose a placement API. The helper is ready to be connected to a future endpoint that receives page context, filters eligible ads, scores candidates, ranks them, and returns ad placements to the app or web surface.
+- 查看全部订单。
+- 查看订单详情。
+- 取消未支付订单。
+- 复制历史订单。
+- 将复制生成的草稿订单提交到支付。
+- 查看支付状态。
+- 查看基础数据统计。
+
+当前 MVP 不包含完整的草稿编辑页。复制订单会生成 `draft`，广告商可以把草稿提交到支付流程。
+
+## 支付流程
+
+```text
+unpaid 订单
+-> 进入 /orders/[id]/payment
+-> 点击 Complete mock payment
+-> 数据库 RPC 写入 paid payment
+-> 订单变为 pending_review
+```
+
+支付成功后，广告商不能直接让广告投放，必须等待 Admin 审核。
+
+## Admin 审核流程
+
+```text
+Admin 登录
+-> /admin 审核队列
+-> 打开 pending_review 订单
+-> 查看广告内容、广告商资料、支付状态
+-> 批准或拒绝
+```
+
+Admin 可以：
+
+- 批准订单：`pending_review -> active`。
+- 拒绝订单：`pending_review -> rejected`，必须填写拒绝原因。
+- 暂停订单：`active -> paused`。
+- 结束订单：`active/paused -> ended`。
+- 查看审核历史。
+
+## 广告匹配流程
+
+未来广告位 API 可以按以下流程工作：
+
+```text
+页面请求广告
+-> 过滤可投放订单
+-> 匹配国家、城市、服务类型、内容场景、项目类型
+-> 根据预算、CTR、转化率和曝光惩罚打分
+-> 排序和轮播
+-> 返回广告位素材
+```
+
+匹配时必须排除：
+
+- 未支付订单。
+- 未审核订单。
+- 被拒绝订单。
+- 已暂停订单。
+- 已结束订单。
+- 超出投放周期的订单。

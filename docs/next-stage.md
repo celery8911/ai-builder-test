@@ -1,46 +1,95 @@
-# Next-Stage Recommendations
+# 下一阶段功能建议
 
-The MVP proves the advertiser onboarding, order, payment, review, and activation lifecycle. The next stage should replace mock edges with production integrations and deepen campaign operations.
+当前 MVP 已完成广告商入驻、订单、Mock Payment、Admin 审核和基础统计闭环。下一阶段建议按商业化优先级扩展。
 
-## Payments And Billing
+## 1. 真实支付
 
-- Add Stripe test mode checkout sessions for unpaid orders.
-- Confirm payment state through Stripe webhooks instead of direct button-driven success.
-- Persist Stripe checkout session, payment intent, customer, and event IDs for reconciliation.
-- Generate invoice numbers and invoice PDFs after successful payment.
-- Add refund handling that maps Stripe refunds to `refunded` payment and order states.
+- 接入 Stripe Checkout。
+- 使用 Stripe webhook 确认支付成功。
+- 保存 `stripe_checkout_session_id`、`stripe_payment_intent_id` 和 `stripe_customer_id`。
+- 支持退款和支付失败重试。
+- 支持套餐价格和自动税费。
 
-## Notifications
+## 2. 发票与财务
 
-- Send advertiser emails for registration, payment success, pending review, approval, rejection, pause, and campaign end.
-- Send admin notifications when paid orders enter `pending_review`.
-- Add retryable notification logs so operational emails can be audited.
+- 自动生成发票 PDF。
+- 支持公司税号、账单地址和收据下载。
+- 支持多币种。
+- 增加支付流水和退款流水。
 
-## Creative And Compliance
+## 3. 邮件通知
 
-- Move logo, license, and creative assets into Supabase Storage or another managed asset store.
-- Add creative moderation checks for image quality, prohibited claims, unsafe copy, broken links, and landing page availability.
-- Add AI copy generation for ad title, description, and CTA suggestions based on company profile and target context.
-- Add AI compliance checks that flag regulated language, misleading guarantees, missing license details, and mismatched service claims before admin review.
+建议发送邮件的节点：
 
-## Campaign Packaging
+- 注册成功。
+- 支付成功。
+- 订单提交审核。
+- 审核通过。
+- 审核拒绝。
+- 广告暂停。
+- 广告即将结束。
 
-- Define package tiers for standard, premium, and sponsored placements.
-- Add budget pacing so spend and exposure are distributed across the selected duration.
-- Add campaign scheduling controls for future start dates, blackout dates, and renewals.
-- Add placement inventory constraints so packages reflect real app or web ad supply.
+## 4. 广告素材管理
 
-## Ad Placement API
+- 支持真实图片上传到 Supabase Storage。
+- 支持素材审核状态。
+- 支持素材尺寸校验。
+- 支持广告预览。
+- 支持落地页安全检测。
 
-- Build a server endpoint that accepts page context, property/project type, location, and viewer context.
-- Filter campaigns by active status, paid payment, approved advertiser, serving window, geography, service, content context, and project type.
-- Use the existing matching score helper to rank eligible ads.
-- Record impressions, clicks, and leads back into `ad_metrics`.
-- Add frequency capping and exposure penalties to avoid over-serving the same advertiser.
+## 5. AI 能力
 
-## Admin Operations
+- AI 自动生成广告标题。
+- AI 自动生成广告描述。
+- AI 优化 CTA。
+- AI 检查广告内容是否违规。
+- AI 检查落地页是否与广告内容一致。
+- AI 给出投放城市和内容场景建议。
 
-- Add advertiser verification workflow separate from order review.
-- Add searchable review queues by city, service type, payment state, and age.
-- Add admin notes and internal-only risk labels.
-- Add dashboards for revenue, active campaigns, pending review age, and campaign performance.
+## 6. 套餐、预算与排期
+
+- 支持 7 天、30 天、90 天以外的自定义周期。
+- 支持预约开始时间。
+- 支持多城市投放。
+- 支持预算 pacing。
+- 支持套餐优先级。
+- 支持竞价或加权轮播。
+
+## 7. 广告匹配 API
+
+建议新增接口：
+
+- `POST /api/ads/match`：根据页面上下文返回广告。
+- `POST /api/ads/impression`：记录曝光。
+- `POST /api/ads/click`：记录点击。
+- `POST /api/ads/lead`：记录询盘或转化。
+
+匹配维度：
+
+- 国家
+- 城市
+- 服务类型
+- 内容场景
+- 项目类型
+- 投放周期
+- 广告商审核状态
+- 预算优先级
+- CTR / 转化率
+- 曝光频控
+
+## 8. Admin 能力增强
+
+- 多 Admin 角色和权限。
+- 审核任务分配。
+- 操作审计日志。
+- 广告商审核工作流。
+- 违规素材归档。
+- 手动补录数据统计。
+
+## 9. 数据分析
+
+- 按天展示曝光、点击、询盘趋势。
+- CTR、CVR、CPL 指标。
+- 城市和内容场景维度分析。
+- 广告商导出 CSV。
+- Admin 全局收入和投放报表。

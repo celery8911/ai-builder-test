@@ -1,30 +1,75 @@
-# Product Overview
+# 产品说明
 
-This MVP lets real estate development service advertisers self-onboard, create targeted ad orders, complete payment, and submit ads for platform review.
+本 MVP 是一个广告商自助入驻系统，服务于房地产开发决策类 App / Web 的商业化广告场景。
 
-The business workflow is:
+目标用户是希望触达房地产开发人群的服务商，包括：
 
-Advertiser registration -> company profile -> ad order -> mock payment -> admin review -> active campaign -> performance metrics.
+- 建筑设计公司
+- Builder / GC / 施工建造服务商
+- Mortgage Broker / Private Lender
+- 工程服务商
+- 材料供应商
+- 法律、产权过户、保险及其他开发服务商
 
-The product is designed for service providers who want to reach property development audiences, including builders, architects, engineers, mortgage providers, private lenders, material suppliers, legal services, insurance providers, and adjacent development vendors.
+## 核心业务流程
 
-## MVP Scope
+```text
+广告商注册/登录
+-> 完善公司资料
+-> 创建广告订单
+-> 完成 Mock Payment
+-> Admin 审核
+-> 广告变为投放中
+-> 查看基础数据统计
+```
 
-Advertisers can register, sign in, manage a company profile, create targeted ad orders, complete a mock payment, and track order status from their dashboard. Orders capture location, service type, content context, project type, creative copy, destination URL, duration, budget, and invoice details.
+这个流程覆盖了广告商业化系统的关键闭环：账号、资料、订单、支付、审核、状态管理和数据展示。
 
-Admins can view advertisers and orders, review paid campaigns, approve or reject pending ads, pause active ads, and keep an audit trail of review decisions.
+## MVP 范围
 
-The MVP focuses on the commercial advertising lifecycle and prepares the system for future intelligent ad matching inside an app or web experience.
+广告商可以：
 
-## Current Delivery
+- 使用邮箱和密码登录。
+- 查看 Dashboard。
+- 编辑公司资料。
+- 创建广告订单。
+- 配置投放国家、城市、服务类型、内容场景和项目类型。
+- 设置广告标题、描述、CTA、目标链接、素材 URL、周期、预算和发票信息。
+- 完成 Mock Payment。
+- 查看订单状态、支付状态和基础统计。
+- 复制历史订单生成草稿，并重新提交支付。
 
-- Next.js App Router application with advertiser and admin routes.
-- Supabase Auth for email/password accounts.
-- Supabase Postgres schema with RLS for advertiser-owned data and admin review access.
-- Mock payment RPC that records paid payment state and advances orders to review.
-- Admin review RPC that activates, rejects, pauses, or ends eligible campaigns while writing audit records.
-- Matching score helper for ranking eligible ads by location, service, content context, project type, budget priority, performance, and exposure penalty.
+Admin 可以：
 
-## Deferred Scope
+- 查看所有广告商。
+- 查看所有订单。
+- 通过审核队列处理待审核订单。
+- 批准订单，使其进入 `active`。
+- 拒绝订单，并填写拒绝原因。
+- 暂停或结束广告。
+- 查看审核审计记录。
 
-Real Stripe checkout, webhook confirmation, invoice PDFs, email notifications, creative file storage, AI copy generation, AI compliance review, package bidding, pacing, scheduling controls, and live ad placement APIs are intentionally deferred to the next stage.
+## 当前交付
+
+- Next.js App Router 应用。
+- Supabase Auth 邮箱密码登录。
+- Supabase Postgres 数据库。
+- RLS 权限隔离广告商和 Admin。
+- Mock Payment 数据库 RPC。
+- Admin Review 数据库 RPC。
+- 广告匹配评分辅助逻辑。
+- 产品说明、数据结构、用户流程和下一阶段功能文档。
+
+## 暂不包含
+
+以下能力已保留扩展方向，但不在当前 MVP 范围内：
+
+- 真实 Stripe Checkout。
+- Stripe webhook 支付确认。
+- 发票 PDF。
+- 邮件通知。
+- 广告素材文件上传存储。
+- AI 自动生成广告文案。
+- AI 广告合规审核。
+- 套餐、竞价、预算 pacing。
+- 真实广告位投放 API。

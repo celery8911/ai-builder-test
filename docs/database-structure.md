@@ -1,36 +1,36 @@
-# Database Structure
+# 数据表结构说明
 
-The Supabase database is defined in `supabase/schema.sql`. It uses Postgres tables, check-constrained text statuses, triggers, RPCs, and Row Level Security so advertisers can only manage their own commercial records while admins can review the whole queue.
+数据库定义位于 `supabase/schema.sql`。系统使用 Supabase Postgres、RLS、trigger 和 RPC 来保证广告商只能访问自己的数据，而 Admin 可以管理审核队列。
 
-## Tables
+## 数据表
 
-| Table | Purpose | Key access rule |
+| 表名 | 用途 | 主要权限 |
 | --- | --- | --- |
-| `profiles` | Auth-linked user metadata with `advertiser` or `admin` role. | Users can read/update their own profile; admins can read/update all profiles. Non-admins cannot change roles. |
-| `advertisers` | Company profile, contact details, service type, URLs, logo/license URLs, and verification status. | Advertisers can create/read/update their own company row; admins can read/update all rows. Non-admins cannot change `verification_status`. |
-| `ad_orders` | Campaign targeting, creative copy, CTA URL, duration, budget, invoice fields, order status, review reason, and serving window. | Advertisers can insert their own draft/unpaid orders, update drafts, submit drafts to unpaid, and cancel unpaid orders. Admins can manage review and serving fields. |
-| `payments` | Payment records for orders, including mock provider state and Stripe-ready IDs. | Advertisers can read payments for their own orders. Inserts are owner-scoped and mock-only for unpaid/processing states; paid completion is handled by RPC. Admins can read/update all payments. |
-| `ad_metrics` | Daily impressions, clicks, leads, and spend by order. | Advertisers can read metrics for their own orders. Admins can insert/update metrics and read all metrics. |
-| `admin_reviews` | Audit log of admin review actions, status changes, reasons, and reviewer profile. | Admins insert review records. Advertisers can read review history attached to their own orders. |
+| `profiles` | 用户资料，关联 Supabase Auth 用户，保存 `advertiser` 或 `admin` 角色。 | 用户可读写自己的资料；Admin 可读写所有资料；非 Admin 不能修改角色。 |
+| `advertisers` | 广告商公司资料，包括公司名、联系人、城市、服务类型、介绍、网站、Logo、资质和审核状态。 | 广告商可维护自己的公司资料；Admin 可查看和管理所有广告商；非 Admin 不能修改 `verification_status`。 |
+| `ad_orders` | 广告订单，包含投放位置、服务类型、内容场景、项目类型、广告文案、目标链接、周期、预算、发票、订单状态和投放窗口。 | 广告商只能创建和管理自己的草稿/未支付订单；Admin 管理审核、拒绝原因和投放状态。 |
+| `payments` | 支付记录，包含金额、币种、状态、支付 provider，以及预留的 Stripe 字段。 | 广告商可查看自己的支付记录；Mock Payment 成功由 RPC 控制；Admin 可查看和更新支付记录。 |
+| `ad_metrics` | 广告数据统计，包括曝光、点击、询盘和花费。 | 广告商只能查看自己订单的数据；Admin 可写入和查看所有数据。 |
+| `admin_reviews` | Admin 审核审计记录，保存审核动作、状态变化、原因和审核人。 | Admin 写入；广告商可查看自己订单相关的审核历史。 |
 
-## Triggers And Helpers
+## Trigger 与辅助函数
 
-- `handle_new_auth_user()` creates a `profiles` row with role `advertiser` whenever a Supabase Auth user is created.
-- `touch_updated_at()` maintains `updated_at` on profiles, advertisers, orders, and payments.
-- `is_admin()` checks whether the current authenticated user has `profiles.role = 'admin'`.
-- `prevent_profile_role_escalation()` blocks non-admin profile role changes.
-- `prevent_advertiser_verification_escalation()` blocks non-admin verification status changes.
-- `enforce_advertiser_order_update_limits()` keeps advertiser order updates limited to draft edits, draft submission to unpaid, and unpaid cancellation. It also protects review reason and serving dates from advertiser edits.
+- `handle_new_auth_user()`：创建 Supabase Auth 用户时，自动插入 `profiles` 行，默认角色为 `advertiser`。
+- `touch_updated_at()`：自动维护 `updated_at`。
+- `is_admin()`：判断当前用户是否为 Admin。
+- `prevent_profile_role_escalation()`：阻止非 Admin 修改用户角色。
+- `prevent_advertiser_verification_escalation()`：阻止非 Admin 修改广告商审核状态。
+- `enforce_advertiser_order_update_limits()`：限制广告商只能编辑草稿、把草稿提交为未支付、取消未支付订单，不能修改审核字段和投放窗口。
 
-## Statuses
+## 状态枚举
 
-Advertiser verification statuses:
+广告商审核状态：
 
 - `pending`
 - `approved`
 - `rejected`
 
-Payment statuses:
+支付状态：
 
 - `unpaid`
 - `processing`
@@ -38,7 +38,7 @@ Payment statuses:
 - `failed`
 - `refunded`
 
-Order statuses:
+订单状态：
 
 - `draft`
 - `unpaid`
@@ -52,37 +52,61 @@ Order statuses:
 - `payment_failed`
 - `refunded`
 
-## Status Transitions
+## 订单状态流
 
-Advertiser-driven transitions:
+广告商侧：
 
-- New order inserts as `unpaid` from the create order flow.
-- Draft duplicates insert as `draft`.
-- Draft orders can be submitted to `unpaid`.
-- Unpaid orders can be cancelled to `cancelled`.
-- Unpaid or payment-processing orders can be completed by `complete_mock_payment`, which creates a paid payment and moves the order to `pending_review`.
+```text
+draft -> unpaid
+unpaid -> cancelled
+unpaid/payment_processing -> pending_review
+```
 
-Admin-driven transitions:
+说明：
 
-- `pending_review` -> `active` through approval. Approval requires at least one paid payment and sets `starts_at` to now and `ends_at` based on `duration_days`.
-- `pending_review` -> `rejected` through rejection. A rejection reason is required.
-- `active` -> `paused` through pause.
-- `active` or `paused` -> `ended` through manual status change.
+- 新订单创建后进入 `unpaid`。
+- 复制历史订单会生成 `draft`。
+- 草稿可提交为 `unpaid`，再进入支付页。
+- Mock Payment 成功后，订单进入 `pending_review`。
 
-Serving eligibility also requires an `active` order, a `paid` payment, an `approved` advertiser, and a current time inside the order serving window.
+Admin 侧：
 
-## RPCs
+```text
+pending_review -> active
+pending_review -> rejected
+active -> paused
+active/paused -> ended
+```
 
-`complete_mock_payment(p_order_id uuid)`
+投放资格需要同时满足：
 
-- Callable by authenticated users.
-- Locks an eligible order owned by the current user in `unpaid` or `payment_processing`.
-- Inserts a `payments` row with `status = 'paid'`, `provider = 'mock'`, amount/currency copied from the order, and `paid_at = now()`.
-- Updates the order to `pending_review`.
+- 订单状态为 `active`。
+- 支付状态为 `paid`。
+- 广告商状态为 `approved`。
+- 当前时间在 `starts_at` 和 `ends_at` 之间。
 
-`admin_review_order(p_order_id uuid, p_to_status text, p_action text, p_reason text default null)`
+## RPC
 
-- Callable by authenticated users but internally restricted to admins by `is_admin()`.
-- Supports `approved`, `rejected`, `paused`, and `status_changed`.
-- Validates the requested transition, required payment, and required rejection reason.
-- Updates order status/review fields and writes an `admin_reviews` audit record.
+### `complete_mock_payment(p_order_id uuid)`
+
+作用：
+
+- 校验当前用户拥有该订单。
+- 校验订单处于 `unpaid` 或 `payment_processing`。
+- 插入一条 `paid` 的 mock payment。
+- 把订单更新为 `pending_review`。
+
+这样支付记录和订单状态变化在数据库层保持一致。
+
+### `admin_review_order(p_order_id uuid, p_to_status text, p_action text, p_reason text default null)`
+
+作用：
+
+- 校验当前用户是 Admin。
+- 锁定订单并校验状态流。
+- 批准时要求订单已有 `paid` payment。
+- 批准时设置 `starts_at` 和 `ends_at`。
+- 拒绝时要求填写原因。
+- 更新订单并写入 `admin_reviews` 审计记录。
+
+这个 RPC 用于避免“订单状态已改但审计记录没写入”的不一致问题。

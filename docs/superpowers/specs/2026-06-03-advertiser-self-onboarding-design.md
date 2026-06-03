@@ -1,567 +1,379 @@
-# Advertiser Self-Onboarding MVP Design
+# 广告商 Self-Onboarding MVP 设计规格
 
-Date: 2026-06-03
+日期：2026-06-03
 
-## Goal
+## 目标
 
-Build a clickable, production-shaped MVP for a real estate development advertising self-onboarding system. The MVP should let advertisers register, manage company profiles, create ad orders, complete a mock payment backed by real database records, and wait for platform admin review before ads become active.
+构建一个可点击、可演示、具备真实商业化闭环的广告商自助入驻 MVP。系统面向房地产开发决策 App / Web，帮助本地服务商创建广告订单，并由平台 Admin 审核后投放。
 
-The test evaluates whether the system has a complete commercial advertising workflow, not whether it is only a collection of forms.
+本测试题的重点不是“做几个表单”，而是展示完整广告业务系统的骨架：
 
-## Chosen Approach
+- 广告商账号与资料。
+- 广告订单。
+- 支付状态。
+- Admin 审核。
+- 投放状态。
+- 数据统计。
+- 后续智能广告匹配扩展。
 
-Use a lightweight full-stack architecture:
+## 技术方案
 
-- Next.js app for advertiser and admin interfaces.
-- Supabase Cloud for Auth, Postgres database, storage, and Row Level Security.
-- Email/password authentication.
-- Mock payment flow that writes real payment and order status records.
-- Stripe-ready schema fields for future integration, but no Stripe webhook in the first MVP.
+采用轻量全栈方案：
 
-This keeps the demo realistic while reducing schedule risk for a 2-3 day delivery window.
+- Next.js App Router：广告商端和 Admin 端页面。
+- Supabase Auth：邮箱密码登录。
+- Supabase Postgres：业务数据。
+- Supabase RLS：广告商与 Admin 权限隔离。
+- Mock Payment：模拟支付，但真实写入数据库。
+- 数据库 RPC：保证支付和审核状态变化原子化。
 
-## Personas And Roles
+Stripe、邮件通知、文件上传、AI 审核等功能放到下一阶段。
 
-### Advertiser
+## 用户角色
 
-Advertisers represent service providers such as builders, mortgage brokers, private lenders, architects, engineers, material suppliers, lawyers, insurance providers, and other development service vendors.
+### 广告商
 
-Advertisers can:
+广告商代表服务提供商，例如：
 
-- Register and log in.
-- Create and edit their company profile.
-- Create ad orders.
-- Upload or reference logo and creative assets.
-- Complete mock payment.
-- View their own orders, payment status, review status, and performance metrics.
-- Edit draft orders.
-- Cancel unpaid orders.
-- Duplicate historical orders.
+- 建筑设计公司
+- Builder / GC
+- Mortgage Broker
+- Private Lender
+- 工程服务商
+- 材料供应商
+- 法律 / 产权过户
+- 保险服务商
 
-Advertisers cannot:
+广告商可以：
 
-- View other advertisers' data.
-- Approve their own ads.
-- Modify core ad content after an order is submitted for review, unless the order is rejected or returned to draft.
+- 登录系统。
+- 编辑公司资料。
+- 创建广告订单。
+- 完成 Mock Payment。
+- 查看订单状态、支付状态和基础统计。
+- 复制历史订单生成草稿。
+- 将草稿提交到支付。
+- 取消未支付订单。
 
-### Admin
+广告商不能：
 
-Admins represent the platform team.
-
-Admins can:
-
-- View all advertisers.
-- View all orders.
-- Review ad content and targeting.
-- Approve orders.
-- Reject orders with a reason.
-- Pause active ads.
-- Manually update order status.
-- See audit history for review actions.
-
-## Demo Flow
-
-The primary demo should be short and clear:
-
-1. Log in as advertiser.
-2. View advertiser dashboard.
-3. Edit company profile.
-4. Create an ad order.
-5. Complete mock payment.
-6. Confirm the order automatically moves to pending review.
-7. Log in as admin.
-8. Open the pending order.
-9. Review targeting and ad preview.
-10. Approve the order.
-11. Return to advertiser dashboard.
-12. Confirm the order is active and shows sample performance metrics.
-
-## Page Structure
-
-### Public
-
-- `/` - Demo entry with advertiser and admin login links.
-- `/login` - Shared login page.
-- `/register` - Advertiser registration page.
-
-### Advertiser
-
-- `/dashboard` - Company summary, current orders, ad status, payment status, metrics.
-- `/profile` - Company profile create/edit page.
-- `/orders` - Advertiser's own order list with filters.
-- `/orders/new` - New ad order flow.
-- `/orders/[id]` - Order detail, creative preview, status timeline, metrics.
-- `/orders/[id]/payment` - Mock payment flow.
-- `/orders/[id]/duplicate` - Creates a draft copy from a historical order.
+- 查看其他广告商的数据。
+- 自己批准广告。
+- 直接修改审核状态、投放开始时间、投放结束时间。
+- 直接伪造支付成功。
 
 ### Admin
 
-- `/admin` - Admin overview with review queue and status counts.
-- `/admin/advertisers` - All advertisers.
-- `/admin/orders` - All orders with status filters.
-- `/admin/orders/[id]` - Order review, approval, rejection, pause, manual status change.
+Admin 代表平台方。
 
-## Core User Experience
+Admin 可以：
 
-### Advertiser Registration
+- 查看所有广告商。
+- 查看所有订单。
+- 审核广告内容。
+- 批准订单。
+- 拒绝订单并填写原因。
+- 暂停广告。
+- 结束广告。
+- 查看审核审计记录。
 
-Registration collects account credentials and required company basics:
+## Demo 主流程
 
-- Company name
-- Contact name
-- Email
-- Phone
-- Country
-- City
-- Service type
-- Company introduction
-- Website, LinkedIn, or social links
-- Logo
-- Optional license or qualification file
+```text
+广告商登录
+-> 查看 Dashboard
+-> 编辑公司资料
+-> 创建广告订单
+-> 完成 Mock Payment
+-> 订单进入 pending_review
+-> Admin 登录
+-> 审核队列打开订单
+-> 批准订单
+-> 订单进入 active
+-> 广告商 Dashboard 显示 active 订单和统计数据
+```
 
-After registration, the advertiser lands on the dashboard with profile completeness prompts if required fields are missing.
+## 页面结构
 
-### Dashboard
+公开页面：
 
-Dashboard shows:
+- `/`：Demo 入口。
+- `/login`：登录页。
+- `/register`：广告商注册页。
 
-- Company profile summary.
-- Current ad orders.
-- Ad delivery status.
-- Payment status.
-- Sample performance metrics:
-  - Impressions
-  - Clicks
-  - Leads
-- Profile edit entry.
-- Create order CTA.
+广告商页面：
 
-### Ad Order Creation
+- `/dashboard`：公司摘要、订单、预算、曝光、询盘。
+- `/profile`：公司资料编辑。
+- `/orders`：订单列表。
+- `/orders/new`：创建订单。
+- `/orders/[id]`：订单详情、广告预览、状态和统计。
+- `/orders/[id]/payment`：Mock Payment。
 
-The order flow collects:
+Admin 页面：
 
-- Target country
-- Target city
-- Service type
-- Content contexts:
-  - Construction cost page
-  - Loan page
-  - Architectural design page
-  - Land development analysis page
-  - Project feasibility page
-- Optional project/property type targeting.
-- Ad title
-- Ad description
-- CTA label
-- Target URL
-- Ad image or logo
-- Duration:
-  - 7 days
-  - 30 days
-  - 90 days
-- Budget
-- Invoice information
+- `/admin`：审核概览和待审核队列。
+- `/admin/advertisers`：广告商列表。
+- `/admin/orders`：订单列表和状态过滤。
+- `/admin/orders/[id]`：订单审核详情。
 
-Orders can be saved as draft before payment. Once submitted for payment, the order becomes unpaid.
+## 广告商资料字段
 
-### Payment
+- 公司名称
+- 联系人姓名
+- 邮箱
+- 电话
+- 国家
+- 城市
+- 服务类型
+- 公司介绍
+- 官网
+- LinkedIn
+- 社交媒体链接
+- Logo URL
+- 资质或营业执照 URL
+- 审核状态
 
-The first MVP uses mock payment:
+## 广告订单字段
 
-1. Unpaid order enters payment page.
-2. User clicks pay.
-3. Payment record becomes processing.
-4. Mock success changes payment status to paid.
-5. Order status automatically changes to pending_review.
+- 投放国家
+- 投放城市
+- 服务类型
+- 内容场景
+- 项目类型
+- 广告标题
+- 广告描述
+- CTA 文案
+- 目标链接
+- 广告素材 URL
+- 投放周期
+- 预算
+- 币种
+- 发票名称
+- 发票邮箱
+- 发票地址
+- 订单状态
+- 拒绝原因
+- 投放开始时间
+- 投放结束时间
 
-Payment statuses:
+## 内容场景
 
-- `unpaid`
-- `processing`
-- `paid`
-- `failed`
-- `refunded`
+- Construction Cost
+- Loan
+- Architectural Design
+- Land Development Analysis
+- Project Feasibility
 
-The schema includes future Stripe fields:
+## 服务类型
 
-- `stripe_checkout_session_id`
-- `stripe_payment_intent_id`
-- `stripe_customer_id`
+- Architectural Design
+- Construction Build
+- Mortgage Service
+- Private Lending
+- Engineering Service
+- Material Supply
+- Legal / Conveyancing
+- Insurance
+- Other
 
-### Order Management
+## 状态设计
 
-Order statuses:
-
-- `draft`
-- `unpaid`
-- `payment_processing`
-- `pending_review`
-- `active`
-- `paused`
-- `rejected`
-- `ended`
-- `cancelled`
-- `payment_failed`
-- `refunded`
-
-Allowed advertiser actions:
-
-- View order detail in all states.
-- Edit draft orders.
-- Cancel unpaid orders.
-- View payment status.
-- View delivery metrics.
-- Duplicate historical orders into a new draft.
-
-### Admin Review
-
-Admins review:
-
-- Advertiser identity and company profile.
-- Target country, city, service type, and content context.
-- Ad title, description, CTA, link, and creative image.
-- Budget and delivery dates.
-
-Admin actions:
-
-- Approve order: status becomes active.
-- Reject order: status becomes rejected and requires a reason.
-- Pause order: status becomes paused.
-- Manually update order status.
-
-Every review action writes an audit record.
-
-For the demo seed data, the test advertiser should start with `verification_status = 'approved'` so the main review flow can focus on ad order approval. The database still keeps advertiser verification status because real ad serving should eventually require both advertiser and order approval.
-
-## Data Model
-
-### `profiles`
-
-Stores auth-level profile metadata.
-
-- `id` uuid primary key, references `auth.users.id`
-- `email` text
-- `role` text, one of `advertiser`, `admin`
-- `display_name` text
-- `created_at` timestamptz
-- `updated_at` timestamptz
-
-### `advertisers`
-
-Stores advertiser company information.
-
-- `id` uuid primary key
-- `owner_user_id` uuid references `profiles.id`
-- `company_name` text
-- `contact_name` text
-- `email` text
-- `phone` text
-- `country` text
-- `city` text
-- `service_type` text
-- `company_intro` text
-- `website_url` text
-- `linkedin_url` text
-- `social_url` text
-- `logo_url` text
-- `license_file_url` text nullable
-- `verification_status` text, one of `pending`, `approved`, `rejected`
-- `created_at` timestamptz
-- `updated_at` timestamptz
-
-### `ad_orders`
-
-Stores ad order, targeting, budget, status, and lifecycle data.
-
-- `id` uuid primary key
-- `advertiser_id` uuid references `advertisers.id`
-- `created_by` uuid references `profiles.id`
-- `target_country` text
-- `target_city` text
-- `service_type` text
-- `content_contexts` text array
-- `project_types` text array
-- `title` text
-- `description` text
-- `cta_label` text
-- `target_url` text
-- `creative_asset_url` text
-- `duration_days` integer
-- `budget_amount` numeric
-- `currency` text
-- `invoice_name` text
-- `invoice_email` text
-- `invoice_address` text
-- `status` text
-- `review_reason` text nullable
-- `starts_at` timestamptz nullable
-- `ends_at` timestamptz nullable
-- `created_at` timestamptz
-- `updated_at` timestamptz
-
-### `payments`
-
-Stores payment records.
-
-- `id` uuid primary key
-- `order_id` uuid references `ad_orders.id`
-- `advertiser_id` uuid references `advertisers.id`
-- `amount` numeric
-- `currency` text
-- `status` text
-- `provider` text, default `mock`
-- `stripe_checkout_session_id` text nullable
-- `stripe_payment_intent_id` text nullable
-- `stripe_customer_id` text nullable
-- `paid_at` timestamptz nullable
-- `created_at` timestamptz
-- `updated_at` timestamptz
-
-### `ad_metrics`
-
-Stores delivery metrics. MVP can seed or generate sample values.
-
-- `id` uuid primary key
-- `order_id` uuid references `ad_orders.id`
-- `date` date
-- `impressions` integer
-- `clicks` integer
-- `leads` integer
-- `spend_amount` numeric
-- `created_at` timestamptz
-
-### `admin_reviews`
-
-Stores review audit history.
-
-- `id` uuid primary key
-- `order_id` uuid references `ad_orders.id`
-- `admin_user_id` uuid references `profiles.id`
-- `action` text, one of `approved`, `rejected`, `paused`, `status_changed`
-- `from_status` text
-- `to_status` text
-- `reason` text nullable
-- `created_at` timestamptz
-
-### Reference Data
-
-Reference tables can be real tables or static app constants in MVP:
-
-- `service_types`
-- `content_contexts`
-- `target_locations`
-- `project_types`
-
-For the first build, static constants are acceptable if the database schema remains ready to normalize them later.
-
-## Status Rules
-
-### Order Lifecycle
+订单状态：
 
 ```text
 draft
--> unpaid
--> payment_processing
--> pending_review
--> active
--> ended
+unpaid
+payment_processing
+pending_review
+active
+paused
+rejected
+ended
+cancelled
+payment_failed
+refunded
 ```
 
-Exception branches:
-
-```text
-unpaid -> cancelled
-payment_processing -> unpaid
-payment_processing -> payment_failed
-pending_review -> rejected
-active -> paused
-paused -> active
-active -> ended
-active -> refunded
-```
-
-### Payment Lifecycle
+支付状态：
 
 ```text
 unpaid
--> processing
--> paid
+processing
+paid
+failed
+refunded
 ```
 
-Exception branches:
+广告商审核状态：
 
 ```text
-processing -> failed
-paid -> refunded
+pending
+approved
+rejected
 ```
 
-### Business Rules
+## 状态流
 
-- Payment success changes order status to `pending_review`.
-- Admin approval changes order status to `active`.
-- Admin rejection requires a rejection reason.
-- Active ads require paid payment, valid dates, approved order status, and approved advertiser verification.
-- Paused, rejected, ended, cancelled, unpaid, payment failed, refunded, and draft orders are excluded from ad matching.
-
-## Row Level Security
-
-RLS is required on application tables.
-
-### Advertiser Permissions
-
-Advertisers can:
-
-- Read and update their own `profiles` row.
-- Read, insert, and update their own `advertisers` row.
-- Read, insert, and update orders where `created_by = auth.uid()` or where the order belongs to their advertiser profile.
-- Read payments for their own orders.
-- Insert mock payment records only for their own orders.
-- Read metrics for their own orders.
-
-Advertisers cannot:
-
-- Read other advertisers.
-- Read other orders.
-- Update review-only fields such as `status`, `review_reason`, `starts_at`, and `ends_at` after review submission, except through approved server actions.
-
-### Admin Permissions
-
-Admins can:
-
-- Read all advertiser, order, payment, metric, and review records.
-- Update order statuses.
-- Insert review audit records.
-- Pause or reactivate ads.
-
-Admin access is determined by `profiles.role = 'admin'`.
-
-## Intelligent Matching Logic
-
-The ad serving API should use a filter-then-score model.
-
-### Step 1: Eligibility Filter
-
-Exclude ads unless all are true:
-
-- Order status is `active`.
-- Payment status is `paid`.
-- Current date is within `starts_at` and `ends_at`.
-- Advertiser verification status is `approved`.
-- Ad creative has not been rejected.
-
-### Step 2: Context Matching
-
-Compare active ads against request context:
-
-- Country
-- City
-- Service type
-- Page content context
-- Current property or project type
-
-### Step 3: Scoring
-
-Example scoring:
-
-- Country match: +20
-- City exact match: +30
-- Service type match: +25
-- Content context match: +25
-- Project type match: +10
-- Higher package or budget priority: +0 to +20
-- Strong CTR or lead conversion: +0 to +15
-- Overexposure penalty: -0 to -20
-
-### Step 4: Ranking And Rotation
-
-Sort by score, then apply:
-
-- Frequency capping.
-- Budget pacing.
-- Rotation among close-scoring ads.
-- Fallback to country-level ads if no city-level ads match.
-
-### Simple Flow
+广告商侧：
 
 ```text
-Page context received
--> Filter active and eligible ads
--> Match country/city/service/context/project type
--> Score candidates
--> Adjust by budget, CTR, conversion, and exposure
--> Return ranked ads for placement
+新建订单 -> unpaid
+复制订单 -> draft
+draft -> unpaid
+unpaid -> cancelled
+unpaid/payment_processing -> pending_review
 ```
 
-## API Extension Design
+支付成功后订单自动进入 `pending_review`，不能直接投放。
 
-Future App/Web integration can expose:
+Admin 侧：
 
-- `POST /api/ads/match`
-  - Input: country, city, service type, page context, project type, user/session metadata.
-  - Output: ranked ads and tracking impression IDs.
-- `POST /api/ads/impression`
-  - Records impression event.
-- `POST /api/ads/click`
-  - Records click event.
-- `POST /api/ads/lead`
-  - Records inquiry/conversion event.
+```text
+pending_review -> active
+pending_review -> rejected
+active -> paused
+active/paused -> ended
+```
 
-The MVP can simulate these through local data and seeded metrics.
+批准订单时必须满足：
 
-## Test Accounts
+- 当前订单是 `pending_review`。
+- 订单已有 `paid` payment。
+- 广告商是 `approved`。
 
-The implementation should provide:
+## 数据表
 
-- Advertiser account:
-  - Email: `advertiser@example.com`
-  - Password: `password123`
-- Admin account:
-  - Email: `admin@example.com`
-  - Password: `password123`
+- `profiles`
+- `advertisers`
+- `ad_orders`
+- `payments`
+- `ad_metrics`
+- `admin_reviews`
 
-If Supabase Auth seed automation is limited, the README should explain how to create these accounts in the Supabase dashboard and assign `profiles.role`.
+详细字段见 [数据表结构说明](../../database-structure.md) 和 `supabase/schema.sql`。
 
-## Delivery Checklist
+## 权限设计
 
-Required delivery artifacts:
+广告商：
 
-- Public demo URL.
-- Advertiser test account.
-- Admin test account.
-- Product explanation document.
-- Data table structure document.
-- User flow or page structure diagram.
-- Next-stage feature recommendations.
+- 只能读取和更新自己的资料。
+- 只能读取自己的订单。
+- 只能创建自己的订单。
+- 只能取消自己的未支付订单。
+- 只能提交自己的草稿订单。
+- 只能查看自己订单的支付和统计。
 
-The implementation should include these docs in the repository even if the final demo URL is added later.
+Admin：
 
-## Next-Stage Features
+- 可以读取所有广告商。
+- 可以读取所有订单。
+- 可以审核订单。
+- 可以写入审核记录。
+- 可以暂停或结束订单。
 
-Recommended next features:
+关键保护：
 
-- Stripe test mode and webhook-based payment confirmation.
-- Real invoice generation.
-- Email notifications for payment success, approval, rejection, and campaign ending.
-- Creative asset moderation workflow.
-- AI-generated ad title and description.
-- AI compliance review for ad content and landing page.
-- Package tiers and priority bidding.
-- Budget pacing and delivery forecasting.
-- Scheduled campaign start dates.
-- Multi-city and multi-country targeting.
-- Real ad placement API for the existing App/Web.
-- Event-level analytics for impression, click, and lead tracking.
-- Admin audit logs and role-based admin permissions.
+- 非 Admin 不能修改用户角色。
+- 非 Admin 不能修改广告商审核状态。
+- 广告商不能直接把订单改成 `active`。
+- 广告商不能直接伪造 `paid` payment。
 
-## Scope Boundaries
+## RPC 设计
 
-The first MVP will not include:
+### `complete_mock_payment`
 
-- Production Stripe webhook flow.
-- Complex bidding marketplace.
-- Real-time analytics pipeline.
-- Multi-admin permission tiers.
-- Automated advertiser identity verification.
-- Full invoice PDF generation.
+用于模拟支付成功：
 
-These are intentionally deferred so the demo can prioritize a complete self-onboarding, payment, review, and activation workflow.
+1. 校验订单属于当前广告商。
+2. 校验订单处于可支付状态。
+3. 写入 `paid` payment。
+4. 把订单改成 `pending_review`。
+
+### `admin_review_order`
+
+用于 Admin 审核：
+
+1. 校验当前用户是 Admin。
+2. 锁定订单。
+3. 校验状态流。
+4. 批准时校验已支付。
+5. 拒绝时校验拒绝原因。
+6. 更新订单。
+7. 写入 `admin_reviews`。
+
+## 智能匹配逻辑
+
+广告匹配采用“过滤 + 打分”的模型。
+
+第一步：过滤不可投放广告：
+
+- 订单必须是 `active`。
+- 支付必须是 `paid`。
+- 广告商必须是 `approved`。
+- 当前时间必须在投放周期内。
+
+第二步：匹配上下文：
+
+- 国家
+- 城市
+- 服务类型
+- 内容场景
+- 项目类型
+
+第三步：计算分数：
+
+- 国家匹配加分。
+- 城市精确匹配加分。
+- 服务类型匹配加分。
+- 内容场景匹配加分。
+- 项目类型匹配加分。
+- 高预算或套餐优先级加分。
+- CTR 和询盘转化率加分。
+- 过度曝光扣分。
+
+第四步：排序与轮播：
+
+- 按分数排序。
+- 对相近分数广告做轮播。
+- 支持频控和预算 pacing。
+- 城市无广告时可降级到国家级广告。
+
+## 测试账号
+
+广告商账号：
+
+```text
+advertiser@example.com
+password123
+```
+
+Admin 账号：
+
+```text
+admin@example.com
+password123
+```
+
+## 交付清单
+
+- 可访问 Demo 链接。
+- 广告商测试账号。
+- Admin 测试账号。
+- 产品说明文档。
+- 数据表结构说明。
+- 用户流程或页面结构说明。
+- 下一阶段功能建议。
+
+## 下一阶段范围
+
+- Stripe Checkout。
+- Stripe webhook。
+- 发票 PDF。
+- 邮件通知。
+- 广告素材上传。
+- AI 文案生成。
+- AI 合规审核。
+- 广告套餐和预算 pacing。
+- 多城市投放。
+- 真实广告位 API。
