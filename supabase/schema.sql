@@ -1,0 +1,370 @@
+create extension if not exists "pgcrypto";
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text not null,
+  role text not null default 'advertiser' check (role in ('advertiser', 'admin')),
+  display_name text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.advertisers (
+  id uuid primary key default gen_random_uuid(),
+  owner_user_id uuid not null references public.profiles(id) on delete cascade,
+  company_name text not null,
+  contact_name text not null,
+  email text not null,
+  phone text not null,
+  country text not null,
+  city text not null,
+  service_type text not null,
+  company_intro text not null,
+  website_url text,
+  linkedin_url text,
+  social_url text,
+  logo_url text,
+  license_file_url text,
+  verification_status text not null default 'pending' check (verification_status in ('pending', 'approved', 'rejected')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (owner_user_id)
+);
+
+create table if not exists public.ad_orders (
+  id uuid primary key default gen_random_uuid(),
+  advertiser_id uuid not null references public.advertisers(id) on delete cascade,
+  created_by uuid not null references public.profiles(id) on delete cascade,
+  target_country text not null,
+  target_city text not null,
+  service_type text not null,
+  content_contexts text[] not null default '{}',
+  project_types text[] not null default '{}',
+  title text not null,
+  description text not null,
+  cta_label text not null,
+  target_url text not null,
+  creative_asset_url text,
+  duration_days integer not null check (duration_days in (7, 30, 90)),
+  budget_amount numeric not null check (budget_amount >= 0),
+  currency text not null default 'CAD',
+  invoice_name text not null,
+  invoice_email text not null,
+  invoice_address text not null,
+  status text not null default 'draft' check (
+    status in (
+      'draft',
+      'unpaid',
+      'payment_processing',
+      'pending_review',
+      'active',
+      'paused',
+      'rejected',
+      'ended',
+      'cancelled',
+      'payment_failed',
+      'refunded'
+    )
+  ),
+  review_reason text,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.ad_orders(id) on delete cascade,
+  advertiser_id uuid not null references public.advertisers(id) on delete cascade,
+  amount numeric not null check (amount >= 0),
+  currency text not null default 'CAD',
+  status text not null default 'unpaid' check (status in ('unpaid', 'processing', 'paid', 'failed', 'refunded')),
+  provider text not null default 'mock',
+  stripe_checkout_session_id text,
+  stripe_payment_intent_id text,
+  stripe_customer_id text,
+  paid_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.ad_metrics (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.ad_orders(id) on delete cascade,
+  date date not null,
+  impressions integer not null default 0 check (impressions >= 0),
+  clicks integer not null default 0 check (clicks >= 0),
+  leads integer not null default 0 check (leads >= 0),
+  spend_amount numeric not null default 0 check (spend_amount >= 0),
+  created_at timestamptz not null default now(),
+  unique (order_id, date)
+);
+
+create table if not exists public.admin_reviews (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.ad_orders(id) on delete cascade,
+  admin_user_id uuid not null references public.profiles(id) on delete cascade,
+  action text not null check (action in ('approved', 'rejected', 'paused', 'status_changed')),
+  from_status text not null check (
+    from_status in (
+      'draft',
+      'unpaid',
+      'payment_processing',
+      'pending_review',
+      'active',
+      'paused',
+      'rejected',
+      'ended',
+      'cancelled',
+      'payment_failed',
+      'refunded'
+    )
+  ),
+  to_status text not null check (
+    to_status in (
+      'draft',
+      'unpaid',
+      'payment_processing',
+      'pending_review',
+      'active',
+      'paused',
+      'rejected',
+      'ended',
+      'cancelled',
+      'payment_failed',
+      'refunded'
+    )
+  ),
+  reason text,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.touch_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_touch_updated_at on public.profiles;
+create trigger profiles_touch_updated_at
+before update on public.profiles
+for each row execute function public.touch_updated_at();
+
+drop trigger if exists advertisers_touch_updated_at on public.advertisers;
+create trigger advertisers_touch_updated_at
+before update on public.advertisers
+for each row execute function public.touch_updated_at();
+
+drop trigger if exists ad_orders_touch_updated_at on public.ad_orders;
+create trigger ad_orders_touch_updated_at
+before update on public.ad_orders
+for each row execute function public.touch_updated_at();
+
+drop trigger if exists payments_touch_updated_at on public.payments;
+create trigger payments_touch_updated_at
+before update on public.payments
+for each row execute function public.touch_updated_at();
+
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.profiles
+    where id = auth.uid()
+      and role = 'admin'
+  );
+$$;
+
+create or replace function public.prevent_profile_role_escalation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if old.role is distinct from new.role and not public.is_admin() then
+    raise exception 'Only admins can change profile roles.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_prevent_role_escalation on public.profiles;
+create trigger profiles_prevent_role_escalation
+before update on public.profiles
+for each row execute function public.prevent_profile_role_escalation();
+
+create or replace function public.prevent_advertiser_verification_escalation()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if old.verification_status is distinct from new.verification_status and not public.is_admin() then
+    raise exception 'Only admins can change advertiser verification status.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists advertisers_prevent_verification_escalation on public.advertisers;
+create trigger advertisers_prevent_verification_escalation
+before update on public.advertisers
+for each row execute function public.prevent_advertiser_verification_escalation();
+
+alter table public.profiles enable row level security;
+alter table public.advertisers enable row level security;
+alter table public.ad_orders enable row level security;
+alter table public.payments enable row level security;
+alter table public.ad_metrics enable row level security;
+alter table public.admin_reviews enable row level security;
+
+drop policy if exists "profiles read own or admin" on public.profiles;
+create policy "profiles read own or admin"
+on public.profiles for select
+using (id = auth.uid() or public.is_admin());
+
+drop policy if exists "profiles insert own" on public.profiles;
+create policy "profiles insert own"
+on public.profiles for insert
+with check (id = auth.uid());
+
+drop policy if exists "profiles update own or admin" on public.profiles;
+create policy "profiles update own or admin"
+on public.profiles for update
+using (id = auth.uid() or public.is_admin())
+with check (id = auth.uid() or public.is_admin());
+
+drop policy if exists "advertisers read own or admin" on public.advertisers;
+create policy "advertisers read own or admin"
+on public.advertisers for select
+using (owner_user_id = auth.uid() or public.is_admin());
+
+drop policy if exists "advertisers insert own" on public.advertisers;
+create policy "advertisers insert own"
+on public.advertisers for insert
+with check (owner_user_id = auth.uid());
+
+drop policy if exists "advertisers update own or admin" on public.advertisers;
+create policy "advertisers update own or admin"
+on public.advertisers for update
+using (owner_user_id = auth.uid() or public.is_admin())
+with check (owner_user_id = auth.uid() or public.is_admin());
+
+drop policy if exists "orders read own or admin" on public.ad_orders;
+create policy "orders read own or admin"
+on public.ad_orders for select
+using (created_by = auth.uid() or public.is_admin());
+
+drop policy if exists "orders insert own" on public.ad_orders;
+create policy "orders insert own"
+on public.ad_orders for insert
+with check (created_by = auth.uid());
+
+drop policy if exists "orders update own or admin" on public.ad_orders;
+create policy "orders update own or admin"
+on public.ad_orders for update
+using (created_by = auth.uid() or public.is_admin())
+with check (created_by = auth.uid() or public.is_admin());
+
+drop policy if exists "payments read own or admin" on public.payments;
+create policy "payments read own or admin"
+on public.payments for select
+using (
+  public.is_admin()
+  or exists (
+    select 1
+    from public.ad_orders
+    where ad_orders.id = payments.order_id
+      and ad_orders.created_by = auth.uid()
+  )
+);
+
+drop policy if exists "payments insert own or admin" on public.payments;
+create policy "payments insert own or admin"
+on public.payments for insert
+with check (
+  public.is_admin()
+  or exists (
+    select 1
+    from public.ad_orders
+    where ad_orders.id = payments.order_id
+      and ad_orders.created_by = auth.uid()
+  )
+);
+
+drop policy if exists "payments update own or admin" on public.payments;
+create policy "payments update own or admin"
+on public.payments for update
+using (
+  public.is_admin()
+  or exists (
+    select 1
+    from public.ad_orders
+    where ad_orders.id = payments.order_id
+      and ad_orders.created_by = auth.uid()
+  )
+)
+with check (
+  public.is_admin()
+  or exists (
+    select 1
+    from public.ad_orders
+    where ad_orders.id = payments.order_id
+      and ad_orders.created_by = auth.uid()
+  )
+);
+
+drop policy if exists "metrics read own or admin" on public.ad_metrics;
+create policy "metrics read own or admin"
+on public.ad_metrics for select
+using (
+  public.is_admin()
+  or exists (
+    select 1
+    from public.ad_orders
+    where ad_orders.id = ad_metrics.order_id
+      and ad_orders.created_by = auth.uid()
+  )
+);
+
+drop policy if exists "metrics insert admin" on public.ad_metrics;
+create policy "metrics insert admin"
+on public.ad_metrics for insert
+with check (public.is_admin());
+
+drop policy if exists "metrics update admin" on public.ad_metrics;
+create policy "metrics update admin"
+on public.ad_metrics for update
+using (public.is_admin())
+with check (public.is_admin());
+
+drop policy if exists "reviews read own order or admin" on public.admin_reviews;
+create policy "reviews read own order or admin"
+on public.admin_reviews for select
+using (
+  public.is_admin()
+  or exists (
+    select 1
+    from public.ad_orders
+    where ad_orders.id = admin_reviews.order_id
+      and ad_orders.created_by = auth.uid()
+  )
+);
+
+drop policy if exists "reviews insert admin" on public.admin_reviews;
+create policy "reviews insert admin"
+on public.admin_reviews for insert
+with check (public.is_admin());

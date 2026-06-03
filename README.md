@@ -1,0 +1,34 @@
+# AI Builder Advertiser Self-Onboarding MVP
+
+## Setup
+
+1. Create a new Supabase Cloud project.
+2. Open the Supabase SQL Editor and run `supabase/schema.sql`.
+3. Create two Auth users in Authentication:
+   - `advertiser@example.com` / `password123`
+   - `admin@example.com` / `password123`
+4. Copy both Auth user IDs into `supabase/seed.sql`, uncomment the seed statements, and run them in the SQL Editor.
+5. Create `.env.local`:
+
+```env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+```
+
+6. Install dependencies and start the app:
+
+```bash
+npm install
+npm run dev
+```
+
+## Demo Script
+
+1. Log in as `advertiser@example.com`.
+2. Edit the company profile.
+3. Create a Vancouver construction ad order.
+4. Complete mock payment.
+5. Confirm the order is pending review.
+6. Log in as `admin@example.com`.
+7. Approve the order.
+8. Return to the advertiser dashboard and confirm active status and metrics.

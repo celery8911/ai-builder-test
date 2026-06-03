@@ -1,0 +1,65 @@
+-- Create these users in Supabase Authentication first:
+--   advertiser@example.com / password123
+--   admin@example.com / password123
+--
+-- Then copy each user's UUID from Authentication > Users, replace
+-- ADVERTISER_AUTH_USER_ID and ADMIN_AUTH_USER_ID below, uncomment the
+-- statements, and run this file in the Supabase SQL Editor.
+
+-- insert into public.profiles (id, email, role, display_name)
+-- values
+--   ('ADVERTISER_AUTH_USER_ID', 'advertiser@example.com', 'advertiser', 'Demo Advertiser'),
+--   ('ADMIN_AUTH_USER_ID', 'admin@example.com', 'admin', 'Demo Admin')
+-- on conflict (id) do update
+-- set
+--   email = excluded.email,
+--   role = excluded.role,
+--   display_name = excluded.display_name;
+
+-- insert into public.advertisers (
+--   owner_user_id,
+--   company_name,
+--   contact_name,
+--   email,
+--   phone,
+--   country,
+--   city,
+--   service_type,
+--   company_intro,
+--   website_url,
+--   linkedin_url,
+--   social_url,
+--   logo_url,
+--   verification_status
+-- )
+-- values (
+--   'ADVERTISER_AUTH_USER_ID',
+--   'North Shore Builders',
+--   'Alex Chen',
+--   'advertiser@example.com',
+--   '+1 604 555 0199',
+--   'Canada',
+--   'Vancouver',
+--   'Construction Build',
+--   'Local residential builder focused on cost-controlled infill and custom homes.',
+--   'https://example.com',
+--   'https://linkedin.com/company/example',
+--   'https://instagram.com/example',
+--   'https://placehold.co/240x120?text=NSB',
+--   'approved'
+-- )
+-- on conflict (owner_user_id) do update
+-- set
+--   company_name = excluded.company_name,
+--   contact_name = excluded.contact_name,
+--   email = excluded.email,
+--   phone = excluded.phone,
+--   country = excluded.country,
+--   city = excluded.city,
+--   service_type = excluded.service_type,
+--   company_intro = excluded.company_intro,
+--   website_url = excluded.website_url,
+--   linkedin_url = excluded.linkedin_url,
+--   social_url = excluded.social_url,
+--   logo_url = excluded.logo_url,
+--   verification_status = excluded.verification_status;
