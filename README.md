@@ -42,4 +42,6 @@ Order and payment state changes are handled by app server actions. Mock payment 
 5. Confirm the order is pending review.
 6. Log in as `admin@example.com`.
 7. Approve the order.
-8. Return to the advertiser dashboard and confirm active status and metrics.
+8. Return to the advertiser dashboard and confirm the order has active status and metric cards are visible.
+
+Metric cards read from `ad_metrics`. A fresh seed has no metric rows, so impressions, clicks, and leads remain zero unless you insert sample metrics for the demo order.

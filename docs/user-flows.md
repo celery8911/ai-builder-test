@@ -11,12 +11,12 @@ Register -> Sign in -> Complete profile -> Create order -> Pay -> Pending review
 5. The advertiser creates an ad order at `/orders/new`, selecting country, city, service type, content contexts, project types, creative copy, target URL, duration, budget, and invoice details.
 6. The order is submitted as `unpaid`, then the advertiser completes the mock payment at `/orders/[id]/payment`.
 7. The `complete_mock_payment` RPC creates a paid payment record and moves the order to `pending_review`.
-8. The advertiser can view order detail, payment status, review status, review reason, serving dates, and metrics at `/orders/[id]` and `/dashboard`.
+8. The advertiser can view order detail, payment status, review status, review reason, and metric cards at `/orders/[id]` and `/dashboard`.
 
 Advertiser guardrails:
 
 - Advertisers see only their own company profile, orders, payments, metrics, and review records.
-- Draft orders can be duplicated and edited.
+- Draft orders can be submitted for payment, and existing orders can be duplicated into a new draft.
 - Unpaid orders can be cancelled.
 - Review fields, active dates, and advertiser verification cannot be self-approved.
 
