@@ -1,24 +1,19 @@
-import type { Route } from "next";
-import Link from "next/link";
 import { signOutAction } from "@/app/actions/auth";
 import type { Profile } from "@/lib/types";
 
-// These authenticated app routes are created by subsequent tasks in the implementation plan.
-const plannedRoute = (path: string) => path as Route<string>;
-
-const ADMIN_HOME = plannedRoute("/admin");
-const ADVERTISER_HOME = plannedRoute("/dashboard");
+const ADMIN_HOME = "/admin";
+const ADVERTISER_HOME = "/dashboard";
 
 const adminNav = [
-  { href: plannedRoute("/admin/advertisers"), label: "Advertisers" },
-  { href: plannedRoute("/admin/orders"), label: "Orders" }
+  { href: "/admin/advertisers", label: "Advertisers" },
+  { href: "/admin/orders", label: "Orders" }
 ];
 
 const advertiserNav = [
-  { href: plannedRoute("/dashboard"), label: "Dashboard" },
-  { href: plannedRoute("/profile"), label: "Profile" },
-  { href: plannedRoute("/orders"), label: "Orders" },
-  { href: plannedRoute("/orders/new"), label: "New order" }
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/profile", label: "Profile" },
+  { href: "/orders", label: "Orders" },
+  { href: "/orders/new", label: "New order" }
 ];
 
 export function AppShell({ profile, children }: { profile: Profile; children: React.ReactNode }) {
@@ -29,17 +24,17 @@ export function AppShell({ profile, children }: { profile: Profile; children: Re
     <div className="min-h-screen bg-mist">
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
-          <Link
+          <a
             className="text-base font-semibold text-ink outline-none transition hover:text-moss focus-visible:ring-2 focus-visible:ring-moss focus-visible:ring-offset-4"
             href={isAdmin ? ADMIN_HOME : ADVERTISER_HOME}
           >
             AI Builder Ads
-          </Link>
+          </a>
           <nav aria-label={`${isAdmin ? "Admin" : "Advertiser"} navigation`} className="flex flex-wrap items-center gap-3 text-sm text-steel">
             {navItems.map((item) => (
-              <Link className="rounded-md px-2 py-1 font-medium transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss" href={item.href} key={item.href}>
+              <a className="rounded-md px-2 py-1 font-medium transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss" href={item.href} key={item.href}>
                 {item.label}
-              </Link>
+              </a>
             ))}
             <form action={signOutAction}>
               <button

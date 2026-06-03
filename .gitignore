@@ -11,6 +11,7 @@ dist/
 
 # test output
 coverage/
+*.tsbuildinfo
 
 # logs
 npm-debug.log*
