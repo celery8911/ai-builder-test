@@ -12,6 +12,13 @@ dist/
 # test output
 coverage/
 *.tsbuildinfo
+.agent-browser/
+
+# local AI harness skill installs
+.agents/
+.claude/
+.cursor/
+.gemini/
 
 # logs
 npm-debug.log*

@@ -1,0 +1,131 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-06-03T16:15:00+08:00",
+  "title": "Design System: AI Builder Ads",
+  "extensions": {
+    "northStar": "The Operations Ledger",
+    "colorMeta": {
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ledger Ink",
+        "canonical": "#17202A",
+        "usage": "Primary text, selected filters, and the dark entry-panel surface."
+      },
+      "mist": {
+        "role": "neutral",
+        "displayName": "Cool Mist",
+        "canonical": "#EEF3F6",
+        "usage": "App shell background, table headers, chips, and grouped low-emphasis areas."
+      },
+      "page-bg": {
+        "role": "neutral",
+        "displayName": "Page Fog",
+        "canonical": "#F7F9FA",
+        "usage": "Global page background."
+      },
+      "steel": {
+        "role": "neutral",
+        "displayName": "Steel Text",
+        "canonical": "#506170",
+        "usage": "Labels, metadata, helper text, table headers, and secondary navigation."
+      },
+      "moss": {
+        "role": "primary",
+        "displayName": "Moss Action",
+        "canonical": "#3E6B55",
+        "usage": "Primary actions, links, focus rings, and ad CTA previews."
+      },
+      "coral": {
+        "role": "secondary",
+        "displayName": "Coral Risk Accent",
+        "canonical": "#C85F43",
+        "usage": "Warnings, rejection context, and future destructive states."
+      },
+      "gold": {
+        "role": "tertiary",
+        "displayName": "Gold Review Accent",
+        "canonical": "#B88A2B",
+        "usage": "Pending review emphasis and small brand accents."
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Entry Display",
+        "purpose": "Public entry page headline only."
+      },
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Product page titles and admin overview headers."
+      },
+      "title": {
+        "displayName": "Panel Title",
+        "purpose": "Card headings and task-section names."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Main content and concise explanations."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Form labels, metadata, table headers, and secondary navigation."
+      }
+    },
+    "elevation": {
+      "panelShadow": {
+        "css": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "usage": "Cards, metric tiles, form groups, and review panels."
+      },
+      "borderDivider": {
+        "css": "1px solid #E2E8F0",
+        "usage": "Tables, inputs, secondary buttons, admin action boxes, and dividers."
+      }
+    },
+    "motion": {
+      "standard": {
+        "duration": "150ms",
+        "easing": "ease-out",
+        "usage": "Hover, focus, and simple state changes."
+      },
+      "rule": "Motion should communicate state only. Avoid page-load choreography in authenticated product surfaces."
+    },
+    "breakpoints": {
+      "sm": "640px",
+      "md": "768px",
+      "lg": "1024px",
+      "xl": "1280px"
+    },
+    "componentExamples": {
+      "buttonPrimary": {
+        "html": "<button class=\"rounded-md bg-moss px-4 py-2 font-medium text-white transition hover:bg-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss\">Create order</button>"
+      },
+      "buttonSecondary": {
+        "html": "<button class=\"rounded-md border border-slate-300 px-4 py-2 font-medium text-ink transition hover:border-moss hover:text-moss focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss\">View details</button>"
+      },
+      "card": {
+        "html": "<section class=\"rounded-lg bg-white p-6 shadow-sm\"><h2 class=\"text-lg font-semibold text-ink\">Panel title</h2><p class=\"mt-2 text-sm text-steel\">Operational context.</p></section>"
+      },
+      "statusChip": {
+        "html": "<span class=\"inline-flex rounded-full bg-gold/20 px-2.5 py-1 text-xs font-medium capitalize text-amber-900\">pending review</span>"
+      },
+      "input": {
+        "html": "<label class=\"block\"><span class=\"text-sm font-medium text-steel\">Email</span><input class=\"mt-2 w-full rounded-md border px-3 py-2\" type=\"email\" /></label>"
+      }
+    },
+    "rules": {
+      "dos": [
+        "Keep #3E6B55 as the primary action color.",
+        "Make order, payment, advertiser verification, review reason, and serving window visible near the decision point.",
+        "Use white panels on cool neutral page backgrounds.",
+        "Keep admin pages dense enough for queue scanning.",
+        "Preserve WCAG AA contrast, explicit form labels, and visible keyboard focus."
+      ],
+      "donts": [
+        "Do not make the product look like a generic form demo with no business flow.",
+        "Do not make authenticated surfaces feel like a decorative marketing landing page.",
+        "Do not lean into excessive gradients, glass panels, or ornamental cards.",
+        "Do not use dark cinematic visuals just because the product includes AI matching ideas.",
+        "Do not bury order, payment, and review status behind vague labels."
+      ]
+    }
+  }
+}
