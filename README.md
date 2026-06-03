@@ -22,6 +22,8 @@ npm install
 npm run dev
 ```
 
+Order and payment state changes are handled by app server actions. Review decisions, active dates, review reasons, and manual status controls are admin-only operations in the database policies.
+
 ## Demo Script
 
 1. Log in as `advertiser@example.com`.

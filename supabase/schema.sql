@@ -224,6 +224,44 @@ create trigger advertisers_prevent_verification_escalation
 before update on public.advertisers
 for each row execute function public.prevent_advertiser_verification_escalation();
 
+create or replace function public.enforce_advertiser_order_update_limits()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if public.is_admin() then
+    return new;
+  end if;
+
+  if old.created_by is distinct from auth.uid() then
+    raise exception 'Advertisers can update only their own orders.';
+  end if;
+
+  if old.status = 'draft' and new.status = 'draft' then
+    null;
+  elsif old.status = 'unpaid' and new.status = 'cancelled' then
+    null;
+  else
+    raise exception 'Advertisers can update draft orders or cancel unpaid orders only.';
+  end if;
+
+  if new.review_reason is distinct from old.review_reason
+    or new.starts_at is distinct from old.starts_at
+    or new.ends_at is distinct from old.ends_at then
+    raise exception 'Only admins can update order review and serving fields.';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists ad_orders_enforce_advertiser_update_limits on public.ad_orders;
+create trigger ad_orders_enforce_advertiser_update_limits
+before update on public.ad_orders
+for each row execute function public.enforce_advertiser_order_update_limits();
+
 alter table public.profiles enable row level security;
 alter table public.advertisers enable row level security;
 alter table public.ad_orders enable row level security;
@@ -274,10 +312,23 @@ on public.ad_orders for insert
 with check (created_by = auth.uid());
 
 drop policy if exists "orders update own or admin" on public.ad_orders;
-create policy "orders update own or admin"
+drop policy if exists "orders update draft cancel or admin" on public.ad_orders;
+create policy "orders update draft cancel or admin"
 on public.ad_orders for update
-using (created_by = auth.uid() or public.is_admin())
-with check (created_by = auth.uid() or public.is_admin());
+using (
+  public.is_admin()
+  or (
+    created_by = auth.uid()
+    and status in ('draft', 'unpaid')
+  )
+)
+with check (
+  public.is_admin()
+  or (
+    created_by = auth.uid()
+    and status in ('draft', 'cancelled')
+  )
+);
 
 drop policy if exists "payments read own or admin" on public.payments;
 create policy "payments read own or admin"
@@ -306,26 +357,11 @@ with check (
 );
 
 drop policy if exists "payments update own or admin" on public.payments;
-create policy "payments update own or admin"
+drop policy if exists "payments update admin" on public.payments;
+create policy "payments update admin"
 on public.payments for update
-using (
-  public.is_admin()
-  or exists (
-    select 1
-    from public.ad_orders
-    where ad_orders.id = payments.order_id
-      and ad_orders.created_by = auth.uid()
-  )
-)
-with check (
-  public.is_admin()
-  or exists (
-    select 1
-    from public.ad_orders
-    where ad_orders.id = payments.order_id
-      and ad_orders.created_by = auth.uid()
-  )
-);
+using (public.is_admin())
+with check (public.is_admin());
 
 drop policy if exists "metrics read own or admin" on public.ad_metrics;
 create policy "metrics read own or admin"
