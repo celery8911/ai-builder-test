@@ -3,19 +3,22 @@ import Link from "next/link";
 import { signOutAction } from "@/app/actions/auth";
 import type { Profile } from "@/lib/types";
 
-const ADMIN_HOME = "/admin" as Route;
-const ADVERTISER_HOME = "/dashboard" as Route;
+// These authenticated app routes are created by subsequent tasks in the implementation plan.
+const plannedRoute = (path: string) => path as Route<string>;
+
+const ADMIN_HOME = plannedRoute("/admin");
+const ADVERTISER_HOME = plannedRoute("/dashboard");
 
 const adminNav = [
-  { href: "/admin/advertisers" as Route, label: "Advertisers" },
-  { href: "/admin/orders" as Route, label: "Orders" }
+  { href: plannedRoute("/admin/advertisers"), label: "Advertisers" },
+  { href: plannedRoute("/admin/orders"), label: "Orders" }
 ];
 
 const advertiserNav = [
-  { href: "/dashboard" as Route, label: "Dashboard" },
-  { href: "/profile" as Route, label: "Profile" },
-  { href: "/orders" as Route, label: "Orders" },
-  { href: "/orders/new" as Route, label: "New order" }
+  { href: plannedRoute("/dashboard"), label: "Dashboard" },
+  { href: plannedRoute("/profile"), label: "Profile" },
+  { href: plannedRoute("/orders"), label: "Orders" },
+  { href: plannedRoute("/orders/new"), label: "New order" }
 ];
 
 export function AppShell({ profile, children }: { profile: Profile; children: React.ReactNode }) {
