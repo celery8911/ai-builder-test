@@ -4,7 +4,11 @@ import type { Profile } from "./types";
 import { createClient } from "./supabase/server";
 
 const LOGIN_ROUTE = "/login" as Route;
-const DASHBOARD_ROUTE = "/dashboard" as Route;
+
+function adminLoginRoute(): Route {
+  const message = encodeURIComponent("Admin access required. Please sign in with the admin test account.");
+  return `/login?role=admin&error=${message}` as Route;
+}
 
 export async function getCurrentProfile(): Promise<Profile | null> {
   const supabase = await createClient();
@@ -25,7 +29,8 @@ export async function requireProfile(): Promise<Profile> {
 }
 
 export async function requireAdmin(): Promise<Profile> {
-  const profile = await requireProfile();
-  if (profile.role !== "admin") redirect(DASHBOARD_ROUTE);
+  const profile = await getCurrentProfile();
+  if (!profile) redirect(adminLoginRoute());
+  if (profile.role !== "admin") redirect(adminLoginRoute());
   return profile;
 }

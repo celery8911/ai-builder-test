@@ -19,7 +19,7 @@ export default function HomePage() {
             <Link className="rounded-md bg-white px-5 py-3 text-center font-medium text-ink" href={"/login" as Route}>
               Advertiser login
             </Link>
-            <Link className="rounded-md border border-white/40 px-5 py-3 text-center font-medium text-white" href={"/admin" as Route}>
+            <Link className="rounded-md border border-white/40 px-5 py-3 text-center font-medium text-white" href={"/login?role=admin&message=Sign%20in%20with%20the%20admin%20test%20account." as Route}>
               Admin console
             </Link>
           </div>
