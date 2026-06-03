@@ -1,5 +1,6 @@
 import { saveAdvertiserProfileAction } from "@/app/actions/advertisers";
 import { AppShell } from "@/components/app-shell";
+import { SubmitButton } from "@/components/submit-button";
 import { requireProfile } from "@/lib/auth";
 import { cities, countries, serviceTypes } from "@/lib/constants";
 import { getMyAdvertiser } from "@/lib/data/advertisers";
@@ -115,9 +116,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           />
         </label>
 
-        <button className="rounded-md bg-moss px-5 py-3 font-medium text-white lg:col-span-2" type="submit">
+        <SubmitButton className="rounded-md bg-moss px-5 py-3 font-medium text-white transition hover:bg-ink lg:col-span-2" pendingLabel="Saving profile...">
           Save profile
-        </button>
+        </SubmitButton>
       </form>
     </AppShell>
   );

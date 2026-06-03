@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { requireProfile } from "@/lib/auth";
 import { listMyOrders } from "@/lib/data/orders";
@@ -31,7 +32,7 @@ export default async function OrdersPage() {
             <p className="text-sm font-medium text-steel">Orders</p>
             <h1 className="mt-2 text-2xl font-semibold text-ink">Campaign orders</h1>
           </div>
-          <Link className="inline-flex justify-center rounded-md bg-moss px-4 py-2 font-medium text-white transition hover:bg-ink" href={NEW_ORDER_ROUTE}>
+          <Link className="inline-flex min-h-11 items-center justify-center rounded-md bg-moss px-4 py-2 font-medium text-white transition hover:bg-ink" href={NEW_ORDER_ROUTE}>
             New order
           </Link>
         </div>
@@ -57,11 +58,11 @@ export default async function OrdersPage() {
                   <StatusBadge value={order.status} />
                   <span className="text-sm font-medium text-ink">{formatCurrency(Number(order.budget_amount), order.currency)}</span>
                   {order.status === "draft" ? (
-                    <Link className="text-sm font-medium text-moss hover:text-ink" href={orderRoute(order.id)}>
+                    <Link className="inline-flex min-h-11 items-center text-sm font-medium text-moss hover:text-ink" href={orderRoute(order.id)}>
                       Open
                     </Link>
                   ) : order.status === "unpaid" || order.status === "payment_processing" ? (
-                    <Link className="text-sm font-medium text-moss hover:text-ink" href={orderPaymentRoute(order.id)}>
+                    <Link className="inline-flex min-h-11 items-center text-sm font-medium text-moss hover:text-ink" href={orderPaymentRoute(order.id)}>
                       Pay
                     </Link>
                   ) : (
@@ -72,8 +73,12 @@ export default async function OrdersPage() {
             </div>
           </div>
         ) : (
-          <div className="mt-6 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">
-            No campaign orders have been created.
+          <div className="mt-6">
+            <EmptyState
+              action={{ href: NEW_ORDER_ROUTE, label: "Create order" }}
+              description="Start with targeting, creative, budget, and invoice details. After mock payment the order will move into admin review."
+              title="No campaign orders yet"
+            />
           </div>
         )}
       </section>

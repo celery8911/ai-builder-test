@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { requireAdmin } from "@/lib/auth";
 import { listAllAdvertisers } from "@/lib/data/admin";
@@ -52,7 +53,12 @@ export default async function AdminAdvertisersPage() {
             </div>
           </div>
         ) : (
-          <div className="mt-6 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">No advertiser profiles have been created.</div>
+          <div className="mt-6">
+            <EmptyState
+              description="Advertiser company records will appear here after users complete their company profiles."
+              title="No advertiser profiles yet"
+            />
+          </div>
         )}
       </section>
     </AppShell>

@@ -6,6 +6,7 @@ import { AdPreview } from "@/components/ad-preview";
 import { AppShell } from "@/components/app-shell";
 import { MetricCard } from "@/components/metric-card";
 import { StatusBadge } from "@/components/status-badge";
+import { SubmitButton } from "@/components/submit-button";
 import { requireProfile } from "@/lib/auth";
 import { getOrderMetrics, getMyOrder } from "@/lib/data/orders";
 import { getPaymentForOrder } from "@/lib/data/payments";
@@ -58,28 +59,28 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               {canSubmitDraft ? (
                 <form action={submitDraftOrderAction}>
                   <input name="order_id" type="hidden" value={order.id} />
-                  <button className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" type="submit">
+                  <SubmitButton className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" pendingLabel="Submitting...">
                     Submit to payment
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : canPay ? (
-                <Link className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" href={orderPaymentRoute(order.id)}>
+                <Link className="inline-flex min-h-11 items-center rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" href={orderPaymentRoute(order.id)}>
                   Pay
                 </Link>
               ) : null}
               {canCancel ? (
                 <form action={cancelOrderAction}>
                   <input name="order_id" type="hidden" value={order.id} />
-                  <button className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-red-300 hover:text-red-700" type="submit">
+                  <SubmitButton className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-red-300 hover:text-red-700" pendingLabel="Cancelling...">
                     Cancel
-                  </button>
+                  </SubmitButton>
                 </form>
               ) : null}
               <form action={duplicateOrderAction}>
                 <input name="order_id" type="hidden" value={order.id} />
-                <button className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" type="submit">
+                <SubmitButton className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" pendingLabel="Duplicating...">
                   Duplicate
-                </button>
+                </SubmitButton>
               </form>
             </div>
           </div>

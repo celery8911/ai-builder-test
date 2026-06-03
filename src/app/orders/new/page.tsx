@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createOrderAction } from "@/app/actions/orders";
 import { AppShell } from "@/components/app-shell";
+import { SubmitButton } from "@/components/submit-button";
 import { requireProfile } from "@/lib/auth";
 import { cities, contentContexts, countries, durationOptions, projectTypes, serviceTypes } from "@/lib/constants";
 import { getMyAdvertiser } from "@/lib/data/advertisers";
@@ -169,9 +170,9 @@ export default async function NewOrderPage({ searchParams }: NewOrderPageProps) 
             </div>
           </div>
 
-          <button className="rounded-md bg-moss px-5 py-3 font-medium text-white transition hover:bg-ink" type="submit">
+          <SubmitButton className="rounded-md bg-moss px-5 py-3 font-medium text-white transition hover:bg-ink" pendingLabel="Creating order...">
             Continue to payment
-          </button>
+          </SubmitButton>
         </aside>
       </form>
     </AppShell>

@@ -1,5 +1,6 @@
 import { signOutAction } from "@/app/actions/auth";
 import type { Profile } from "@/lib/types";
+import { SubmitButton } from "./submit-button";
 
 const ADMIN_HOME = "/admin";
 const ADVERTISER_HOME = "/dashboard";
@@ -30,19 +31,19 @@ export function AppShell({ profile, children }: { profile: Profile; children: Re
           >
             AI Builder Ads
           </a>
-          <nav aria-label={`${isAdmin ? "Admin" : "Advertiser"} navigation`} className="flex flex-wrap items-center gap-3 text-sm text-steel">
+          <nav aria-label={`${isAdmin ? "Admin" : "Advertiser"} navigation`} className="flex flex-wrap items-center gap-2 text-sm text-steel">
             {navItems.map((item) => (
-              <a className="rounded-md px-2 py-1 font-medium transition hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss" href={item.href} key={item.href}>
+              <a className="inline-flex min-h-11 items-center rounded-md px-3 py-2 font-medium transition hover:bg-mist hover:text-ink" href={item.href} key={item.href}>
                 {item.label}
               </a>
             ))}
             <form action={signOutAction}>
-              <button
-                className="rounded-md border border-slate-300 px-3 py-1.5 font-medium text-ink transition hover:border-moss hover:text-moss focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-moss"
-                type="submit"
+              <SubmitButton
+                className="rounded-md border border-slate-300 px-3 py-2 font-medium text-ink transition hover:border-moss hover:text-moss"
+                pendingLabel="Signing out..."
               >
                 Sign out
-              </button>
+              </SubmitButton>
             </form>
           </nav>
         </div>

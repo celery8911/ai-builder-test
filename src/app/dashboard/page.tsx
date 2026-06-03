@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/empty-state";
 import { MetricCard } from "@/components/metric-card";
 import { StatusBadge } from "@/components/status-badge";
 import { requireProfile } from "@/lib/auth";
@@ -58,7 +59,7 @@ export default async function DashboardPage() {
               )}
             </div>
           </div>
-          <Link className="inline-flex justify-center rounded-md bg-moss px-4 py-2 font-medium text-white transition hover:bg-ink" href={advertiser ? NEW_ORDER_ROUTE : PROFILE_ROUTE}>
+          <Link className="inline-flex min-h-11 items-center justify-center rounded-md bg-moss px-4 py-2 font-medium text-white transition hover:bg-ink" href={advertiser ? NEW_ORDER_ROUTE : PROFILE_ROUTE}>
             {advertiser ? "Create order" : "Complete profile"}
           </Link>
         </section>
@@ -81,7 +82,7 @@ export default async function DashboardPage() {
           {recentOrders.length > 0 ? (
             <div className="mt-5 divide-y divide-slate-200">
               {recentOrders.map((order) => (
-                <Link className="grid gap-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={orderRoute(order.id)} key={order.id}>
+                <Link className="grid rounded-md px-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={orderRoute(order.id)} key={order.id}>
                   <div>
                     <p className="font-medium text-ink">{order.title}</p>
                     <p className="mt-1 text-sm text-steel">
@@ -94,8 +95,16 @@ export default async function DashboardPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-5 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">
-              No orders yet.
+            <div className="mt-5">
+              <EmptyState
+                action={advertiser ? { href: NEW_ORDER_ROUTE, label: "Create first order" } : { href: PROFILE_ROUTE, label: "Complete profile" }}
+                description={
+                  advertiser
+                    ? "Create a campaign order to choose targeting, budget, creative, and submit it for payment and admin review."
+                    : "Complete the company profile first so orders have an advertiser record for review and matching."
+                }
+                title={advertiser ? "No campaign orders yet" : "Company profile required"}
+              />
             </div>
           )}
         </section>

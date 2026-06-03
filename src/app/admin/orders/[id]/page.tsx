@@ -5,6 +5,7 @@ import { approveOrderAction, pauseOrderAction, rejectOrderAction, updateOrderSta
 import { AdPreview } from "@/components/ad-preview";
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/status-badge";
+import { SubmitButton } from "@/components/submit-button";
 import { requireAdmin } from "@/lib/auth";
 import { getAdminOrder } from "@/lib/data/admin";
 import type { OrderStatus } from "@/lib/types";
@@ -192,9 +193,9 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
             <div className="mt-4 grid gap-3">
               <form action={approveOrderAction}>
                 <input name="order_id" type="hidden" value={order.id} />
-                <button className="w-full rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" type="submit">
+                <SubmitButton className="w-full rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" pendingLabel="Approving...">
                   Approve and activate
-                </button>
+                </SubmitButton>
               </form>
 
               <form action={rejectOrderAction} className="rounded-md border border-slate-200 p-3">
@@ -203,9 +204,9 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
                   <span className="text-sm font-medium text-steel">Rejection reason</span>
                   <textarea className="mt-2 min-h-24 w-full rounded-md border px-3 py-2 text-sm" name="reason" required />
                 </label>
-                <button className="mt-3 w-full rounded-md border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50" type="submit">
+                <SubmitButton className="mt-3 w-full rounded-md border border-red-200 px-4 py-2 text-sm font-medium text-red-700 transition hover:bg-red-50" pendingLabel="Rejecting...">
                   Reject order
-                </button>
+                </SubmitButton>
               </form>
 
               <form action={pauseOrderAction} className="rounded-md border border-slate-200 p-3">
@@ -214,9 +215,9 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
                   <span className="text-sm font-medium text-steel">Pause note</span>
                   <input className="mt-2 w-full rounded-md border px-3 py-2 text-sm" name="reason" />
                 </label>
-                <button className="mt-3 w-full rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" type="submit">
+                <SubmitButton className="mt-3 w-full rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" pendingLabel="Pausing...">
                   Pause order
-                </button>
+                </SubmitButton>
               </form>
 
               <form action={updateOrderStatusAction} className="rounded-md border border-slate-200 p-3">
@@ -240,9 +241,9 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
                   <span className="text-sm font-medium text-steel">Reason</span>
                   <input className="mt-2 w-full rounded-md border px-3 py-2 text-sm" name="reason" />
                 </label>
-                <button className="mt-3 w-full rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" type="submit">
+                <SubmitButton className="mt-3 w-full rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" pendingLabel="Updating...">
                   Update status
-                </button>
+                </SubmitButton>
               </form>
             </div>
           </section>

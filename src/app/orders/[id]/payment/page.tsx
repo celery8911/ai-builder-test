@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { completeMockPaymentAction } from "@/app/actions/payments";
 import { AppShell } from "@/components/app-shell";
+import { SubmitButton } from "@/components/submit-button";
 import { StatusBadge } from "@/components/status-badge";
 import { requireProfile } from "@/lib/auth";
 import { getMyOrder } from "@/lib/data/orders";
@@ -84,9 +85,9 @@ export default async function PaymentPage({ params, searchParams }: PaymentPageP
         {canPay ? (
           <form action={completeMockPaymentAction} className="mt-6">
             <input name="order_id" type="hidden" value={order.id} />
-            <button className="w-full rounded-md bg-moss px-5 py-3 font-medium text-white transition hover:bg-ink" type="submit">
+            <SubmitButton className="w-full rounded-md bg-moss px-5 py-3 font-medium text-white transition hover:bg-ink" pendingLabel="Processing payment...">
               Complete mock payment
-            </button>
+            </SubmitButton>
           </form>
         ) : (
           <div className="mt-6 rounded-md bg-mist p-4 text-sm text-steel">

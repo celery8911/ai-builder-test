@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { signInAction } from "@/app/actions/auth";
+import { SubmitButton } from "@/components/submit-button";
 
 type LoginPageProps = {
   searchParams: Promise<{ error?: string; message?: string; role?: string }>;
@@ -37,9 +38,9 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
           defaultValue="password123"
           required
         />
-        <button className="mt-6 w-full rounded-md bg-moss px-4 py-2 font-medium text-white" type="submit">
+        <SubmitButton className="mt-6 w-full rounded-md bg-moss px-4 py-2 font-medium text-white transition hover:bg-ink" pendingLabel="Signing in...">
           Sign in
-        </button>
+        </SubmitButton>
         <p className="mt-4 text-sm text-steel">
           New advertiser?{" "}
           <Link className="font-medium text-moss" href="/register">

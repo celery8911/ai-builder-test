@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/empty-state";
 import { MetricCard } from "@/components/metric-card";
 import { StatusBadge } from "@/components/status-badge";
 import { requireAdmin } from "@/lib/auth";
@@ -39,10 +40,10 @@ export default async function AdminOverviewPage() {
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Link className="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" href={ADMIN_ADVERTISERS_ROUTE}>
+              <Link className="inline-flex min-h-11 items-center rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-ink transition hover:border-moss hover:text-moss" href={ADMIN_ADVERTISERS_ROUTE}>
                 Advertisers
               </Link>
-              <Link className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" href={ADMIN_ORDERS_ROUTE}>
+              <Link className="inline-flex min-h-11 items-center rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" href={ADMIN_ORDERS_ROUTE}>
                 Orders
               </Link>
             </div>
@@ -62,7 +63,7 @@ export default async function AdminOverviewPage() {
               <h2 className="text-lg font-semibold text-ink">Review queue</h2>
               <p className="mt-1 text-sm text-steel">Orders awaiting admin approval or rejection.</p>
             </div>
-            <Link className="text-sm font-medium text-moss hover:text-ink" href={`${ADMIN_ORDERS_ROUTE}?status=pending_review` as Route}>
+            <Link className="inline-flex min-h-11 items-center text-sm font-medium text-moss hover:text-ink" href={`${ADMIN_ORDERS_ROUTE}?status=pending_review` as Route}>
               Open queue
             </Link>
           </div>
@@ -70,7 +71,7 @@ export default async function AdminOverviewPage() {
           {reviewQueue.length > 0 ? (
             <div className="mt-5 divide-y divide-slate-200">
               {reviewQueue.map((order) => (
-                <Link className="grid gap-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={adminOrderRoute(order.id)} key={order.id}>
+                <Link className="grid rounded-md px-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={adminOrderRoute(order.id)} key={order.id}>
                   <div>
                     <p className="font-medium text-ink">{order.title}</p>
                     <p className="mt-1 text-sm text-steel">{order.advertiser?.company_name ?? "Unknown advertiser"}</p>
@@ -83,14 +84,19 @@ export default async function AdminOverviewPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-5 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">No orders are waiting for review.</div>
+            <div className="mt-5">
+              <EmptyState
+                description="Paid orders that require moderation will appear here. Use the full orders view to inspect active, paused, rejected, and ended campaigns."
+                title="Review queue is clear"
+              />
+            </div>
           )}
         </section>
 
         <section className="rounded-lg bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between gap-4">
             <h2 className="text-lg font-semibold text-ink">Recent orders</h2>
-            <Link className="text-sm font-medium text-moss hover:text-ink" href={ADMIN_ORDERS_ROUTE}>
+            <Link className="inline-flex min-h-11 items-center text-sm font-medium text-moss hover:text-ink" href={ADMIN_ORDERS_ROUTE}>
               View all
             </Link>
           </div>
@@ -98,7 +104,7 @@ export default async function AdminOverviewPage() {
           {recentOrders.length > 0 ? (
             <div className="mt-5 divide-y divide-slate-200">
               {recentOrders.map((order) => (
-                <Link className="grid gap-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={adminOrderRoute(order.id)} key={order.id}>
+                <Link className="grid rounded-md px-3 py-4 transition hover:bg-mist/60 sm:grid-cols-[1fr_auto_auto] sm:items-center" href={adminOrderRoute(order.id)} key={order.id}>
                   <div>
                     <p className="font-medium text-ink">{order.title}</p>
                     <p className="mt-1 text-sm text-steel">{order.advertiser?.company_name ?? "Unknown advertiser"}</p>
@@ -111,7 +117,13 @@ export default async function AdminOverviewPage() {
               ))}
             </div>
           ) : (
-            <div className="mt-5 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">No orders have been created.</div>
+            <div className="mt-5">
+              <EmptyState
+                action={{ href: ADMIN_ORDERS_ROUTE, label: "Open orders" }}
+                description="Orders created by advertisers will appear here with their advertiser, payment, targeting, and review status."
+                title="No orders have been created"
+              />
+            </div>
           )}
         </section>
       </div>

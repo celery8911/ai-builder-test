@@ -7,7 +7,9 @@ const styles: Record<string, string> = {
   unpaid: "bg-amber-100 text-amber-800",
   payment_processing: "bg-blue-100 text-blue-800",
   pending_review: "bg-gold/20 text-amber-900",
+  pending: "bg-gold/20 text-amber-900",
   active: "bg-green-100 text-green-800",
+  approved: "bg-green-100 text-green-800",
   paused: "bg-slate-200 text-slate-800",
   rejected: "bg-red-100 text-red-800",
   ended: "bg-slate-100 text-slate-600",
@@ -23,7 +25,10 @@ export function StatusBadge({ value }: { value: StatusValue }) {
   const label = value.replaceAll("_", " ");
 
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize ${styles[value] ?? "bg-slate-100 text-slate-700"}`}>
+    <span
+      aria-label={`Status: ${label}`}
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium capitalize ${styles[value] ?? "bg-slate-100 text-slate-700"}`}
+    >
       {label}
     </span>
   );

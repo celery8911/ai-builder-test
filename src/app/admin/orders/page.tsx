@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
+import { EmptyState } from "@/components/empty-state";
 import { StatusBadge } from "@/components/status-badge";
 import { requireAdmin } from "@/lib/auth";
 import { listAllOrders, type AdminOrderListItem } from "@/lib/data/admin";
@@ -79,7 +80,7 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageP
               return (
                 <Link
                   aria-current={isSelected ? "page" : undefined}
-                  className={`rounded-full px-3 py-1.5 text-sm font-medium capitalize transition ${
+                  className={`inline-flex min-h-11 items-center rounded-full px-3 py-1.5 text-sm font-medium capitalize transition ${
                     isSelected ? "bg-ink text-white" : "bg-mist text-steel hover:bg-slate-200 hover:text-ink"
                   }`}
                   href={statusFilterRoute(status)}
@@ -128,8 +129,16 @@ export default async function AdminOrdersPage({ searchParams }: AdminOrdersPageP
             </div>
           </div>
         ) : (
-          <div className="mt-6 rounded-md border border-dashed border-slate-300 p-6 text-sm text-steel">
-            {orders.length > 0 ? "No orders match this status filter." : "No campaign orders have been created."}
+          <div className="mt-6">
+            <EmptyState
+              action={{ href: "/admin/orders" as Route, label: "Show all orders" }}
+              description={
+                orders.length > 0
+                  ? "Try another status filter to inspect the broader queue."
+                  : "Orders created by advertisers will appear here after they start the campaign order flow."
+              }
+              title={orders.length > 0 ? "No orders match this filter" : "No campaign orders yet"}
+            />
           </div>
         )}
       </section>
