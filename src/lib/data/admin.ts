@@ -99,17 +99,6 @@ function getReviewTarget(input: ReviewOrderInput): { action: AdminReviewAction; 
   return { action: "status_changed", toStatus: input.toStatus, reason: input.reason?.trim() || null };
 }
 
-function getApprovalWindow(durationDays: number): { starts_at: string; ends_at: string } {
-  const startsAt = new Date();
-  const endsAt = new Date(startsAt);
-  endsAt.setUTCDate(endsAt.getUTCDate() + durationDays);
-
-  return {
-    starts_at: startsAt.toISOString(),
-    ends_at: endsAt.toISOString()
-  };
-}
-
 export async function listAllAdvertisers(): Promise<AdminAdvertiser[]> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("advertisers").select("*").order("created_at", { ascending: false });
@@ -187,53 +176,21 @@ export async function getAdminOrder(orderId: string): Promise<AdminOrderDetail |
   };
 }
 
-export async function reviewOrder(adminUserId: string, orderId: string, input: ReviewOrderInput): Promise<void> {
+export async function reviewOrder(orderId: string, input: ReviewOrderInput): Promise<void> {
   if (!orderId) {
     throw new Error("Order ID is required.");
   }
 
   const supabase = await createClient();
-  const { data: currentOrder, error: lookupError } = await supabase
-    .from("ad_orders")
-    .select("id, status, duration_days")
-    .eq("id", orderId)
-    .maybeSingle();
-
-  if (lookupError) {
-    throw new Error(`Unable to load order: ${lookupError.message}`);
-  }
-
-  if (!currentOrder) {
-    throw new Error("Order not found.");
-  }
-
   const reviewTarget = getReviewTarget(input);
-  const updatePayload: Partial<Pick<AdOrder, "status" | "review_reason" | "starts_at" | "ends_at">> = {
-    status: reviewTarget.toStatus,
-    review_reason: reviewTarget.reason
-  };
-
-  if (reviewTarget.action === "approved") {
-    Object.assign(updatePayload, getApprovalWindow(Number(currentOrder.duration_days)));
-    updatePayload.review_reason = null;
-  }
-
-  const { error: updateError } = await supabase.from("ad_orders").update(updatePayload).eq("id", orderId);
-
-  if (updateError) {
-    throw new Error(`Unable to update order: ${updateError.message}`);
-  }
-
-  const { error: reviewError } = await supabase.from("admin_reviews").insert({
-    order_id: orderId,
-    admin_user_id: adminUserId,
-    action: reviewTarget.action,
-    from_status: currentOrder.status as OrderStatus,
-    to_status: reviewTarget.toStatus,
-    reason: reviewTarget.reason
+  const { error } = await supabase.rpc("admin_review_order", {
+    p_action: reviewTarget.action,
+    p_order_id: orderId,
+    p_reason: reviewTarget.reason,
+    p_to_status: reviewTarget.toStatus
   });
 
-  if (reviewError) {
-    throw new Error(`Unable to record review: ${reviewError.message}`);
+  if (error) {
+    throw new Error(`Unable to review order: ${error.message}`);
   }
 }

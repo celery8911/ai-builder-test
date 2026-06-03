@@ -358,6 +358,164 @@ revoke execute on function public.complete_mock_payment(uuid) from public;
 revoke execute on function public.complete_mock_payment(uuid) from anon;
 grant execute on function public.complete_mock_payment(uuid) to authenticated;
 
+create or replace function public.admin_review_order(
+  p_order_id uuid,
+  p_to_status text,
+  p_action text,
+  p_reason text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  selected_order public.ad_orders%rowtype;
+  normalized_reason text := nullif(btrim(coalesce(p_reason, '')), '');
+  next_starts_at timestamptz;
+  next_ends_at timestamptz;
+begin
+  if not public.is_admin() then
+    raise exception 'Only admins can review orders.';
+  end if;
+
+  if auth.uid() is null then
+    raise exception 'Admin user is required.';
+  end if;
+
+  if p_action is null or p_action not in ('approved', 'rejected', 'paused', 'status_changed') then
+    raise exception 'Review action is not supported.';
+  end if;
+
+  if p_to_status is null or p_to_status not in (
+    'draft',
+    'unpaid',
+    'payment_processing',
+    'pending_review',
+    'active',
+    'paused',
+    'rejected',
+    'ended',
+    'cancelled',
+    'payment_failed',
+    'refunded'
+  ) then
+    raise exception 'Order status is not supported.';
+  end if;
+
+  select *
+  into selected_order
+  from public.ad_orders
+  where id = p_order_id
+  for update;
+
+  if not found then
+    raise exception 'Order not found.';
+  end if;
+
+  if p_action = 'approved' then
+    if p_to_status <> 'active' then
+      raise exception 'Approval must activate the order.';
+    end if;
+
+    if selected_order.status <> 'pending_review' then
+      raise exception 'Only orders pending review can be approved.';
+    end if;
+
+    if not exists (
+      select 1
+      from public.payments
+      where payments.order_id = selected_order.id
+        and payments.status = 'paid'
+    ) then
+      raise exception 'A paid payment is required before approval.';
+    end if;
+
+    next_starts_at := now();
+    next_ends_at := next_starts_at + make_interval(days => selected_order.duration_days);
+
+    update public.ad_orders
+    set
+      status = 'active',
+      review_reason = null,
+      starts_at = next_starts_at,
+      ends_at = next_ends_at
+    where id = selected_order.id;
+  elsif p_action = 'rejected' then
+    if p_to_status <> 'rejected' then
+      raise exception 'Rejection must set rejected status.';
+    end if;
+
+    if selected_order.status <> 'pending_review' then
+      raise exception 'Only orders pending review can be rejected.';
+    end if;
+
+    if normalized_reason is null then
+      raise exception 'Rejection reason is required.';
+    end if;
+
+    update public.ad_orders
+    set
+      status = 'rejected',
+      review_reason = normalized_reason
+    where id = selected_order.id;
+  elsif p_action = 'paused' then
+    if p_to_status <> 'paused' then
+      raise exception 'Pause action must set paused status.';
+    end if;
+
+    if selected_order.status <> 'active' then
+      raise exception 'Only active orders can be paused.';
+    end if;
+
+    update public.ad_orders
+    set
+      status = 'paused',
+      review_reason = normalized_reason
+    where id = selected_order.id;
+  else
+    if p_to_status = 'paused' then
+      if selected_order.status <> 'active' then
+        raise exception 'Only active orders can be manually paused.';
+      end if;
+    elsif p_to_status = 'ended' then
+      if selected_order.status not in ('active', 'paused') then
+        raise exception 'Only active or paused orders can be ended.';
+      end if;
+    else
+      raise exception 'Manual status changes are limited to paused or ended.';
+    end if;
+
+    update public.ad_orders
+    set
+      status = p_to_status,
+      review_reason = normalized_reason
+    where id = selected_order.id;
+  end if;
+
+  insert into public.admin_reviews (
+    order_id,
+    admin_user_id,
+    action,
+    from_status,
+    to_status,
+    reason
+  )
+  values (
+    selected_order.id,
+    auth.uid(),
+    p_action,
+    selected_order.status,
+    p_to_status,
+    normalized_reason
+  );
+end;
+$$;
+
+revoke execute on function public.admin_review_order(uuid, text, text, text) from public;
+revoke execute on function public.admin_review_order(uuid, text, text, text) from anon;
+grant execute on function public.admin_review_order(uuid, text, text, text) to authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.advertisers enable row level security;
 alter table public.ad_orders enable row level security;

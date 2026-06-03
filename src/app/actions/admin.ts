@@ -9,19 +9,7 @@ import type { OrderStatus } from "@/lib/types";
 
 const ADMIN_ORDERS_ROUTE = "/admin/orders" as Route;
 
-const allowedOrderStatuses = [
-  "draft",
-  "unpaid",
-  "payment_processing",
-  "pending_review",
-  "active",
-  "paused",
-  "rejected",
-  "ended",
-  "cancelled",
-  "payment_failed",
-  "refunded"
-] satisfies OrderStatus[];
+const operationalOrderStatuses = ["paused", "ended"] satisfies OrderStatus[];
 
 function adminOrderRoute(orderId: string): Route {
   return `/admin/orders/${orderId}` as Route;
@@ -42,8 +30,8 @@ function redirectWithError(orderId: string, message: string): never {
 function getManualStatus(formData: FormData): OrderStatus {
   const status = String(formData.get("status") ?? "").trim();
 
-  if (!allowedOrderStatuses.includes(status as OrderStatus)) {
-    throw new Error("Status is not supported.");
+  if (!(operationalOrderStatuses as readonly string[]).includes(status)) {
+    throw new Error("Manual status changes are limited to paused or ended.");
   }
 
   return status as OrderStatus;
@@ -56,7 +44,7 @@ async function revalidateAdminOrder(orderId: string) {
 }
 
 export async function approveOrderAction(formData: FormData) {
-  const profile = await requireAdmin();
+  await requireAdmin();
   const orderId = getOrderId(formData);
 
   if (!orderId) {
@@ -64,7 +52,7 @@ export async function approveOrderAction(formData: FormData) {
   }
 
   try {
-    await reviewOrder(profile.id, orderId, { action: "approved" });
+    await reviewOrder(orderId, { action: "approved" });
   } catch (error) {
     redirectWithError(orderId, error instanceof Error ? error.message : "Unable to approve order.");
   }
@@ -74,7 +62,7 @@ export async function approveOrderAction(formData: FormData) {
 }
 
 export async function rejectOrderAction(formData: FormData) {
-  const profile = await requireAdmin();
+  await requireAdmin();
   const orderId = getOrderId(formData);
 
   if (!orderId) {
@@ -87,7 +75,7 @@ export async function rejectOrderAction(formData: FormData) {
   }
 
   try {
-    await reviewOrder(profile.id, orderId, { action: "rejected", reason });
+    await reviewOrder(orderId, { action: "rejected", reason });
   } catch (error) {
     redirectWithError(orderId, error instanceof Error ? error.message : "Unable to reject order.");
   }
@@ -97,7 +85,7 @@ export async function rejectOrderAction(formData: FormData) {
 }
 
 export async function pauseOrderAction(formData: FormData) {
-  const profile = await requireAdmin();
+  await requireAdmin();
   const orderId = getOrderId(formData);
   const reason = getReason(formData);
 
@@ -106,7 +94,7 @@ export async function pauseOrderAction(formData: FormData) {
   }
 
   try {
-    await reviewOrder(profile.id, orderId, { action: "paused", reason });
+    await reviewOrder(orderId, { action: "paused", reason });
   } catch (error) {
     redirectWithError(orderId, error instanceof Error ? error.message : "Unable to pause order.");
   }
@@ -116,7 +104,7 @@ export async function pauseOrderAction(formData: FormData) {
 }
 
 export async function updateOrderStatusAction(formData: FormData) {
-  const profile = await requireAdmin();
+  await requireAdmin();
   const orderId = getOrderId(formData);
   const reason = getReason(formData);
 
@@ -132,7 +120,7 @@ export async function updateOrderStatusAction(formData: FormData) {
   }
 
   try {
-    await reviewOrder(profile.id, orderId, { action: "status_changed", toStatus: status, reason });
+    await reviewOrder(orderId, { action: "status_changed", toStatus: status, reason });
   } catch (error) {
     redirectWithError(orderId, error instanceof Error ? error.message : "Unable to update order status.");
   }

@@ -16,19 +16,7 @@ type AdminOrderDetailPageProps = {
 
 const ADMIN_ORDERS_ROUTE = "/admin/orders" as Route;
 
-const orderStatuses = [
-  "draft",
-  "unpaid",
-  "payment_processing",
-  "pending_review",
-  "active",
-  "paused",
-  "rejected",
-  "ended",
-  "cancelled",
-  "payment_failed",
-  "refunded"
-] satisfies OrderStatus[];
+const operationalOrderStatuses = ["paused", "ended"] satisfies OrderStatus[];
 
 function formatCurrency(value: number, currency: string) {
   return new Intl.NumberFormat("en-CA", { currency, style: "currency" }).format(value);
@@ -234,9 +222,14 @@ export default async function AdminOrderDetailPage({ params, searchParams }: Adm
               <form action={updateOrderStatusAction} className="rounded-md border border-slate-200 p-3">
                 <input name="order_id" type="hidden" value={order.id} />
                 <label className="block">
-                  <span className="text-sm font-medium text-steel">Manual status</span>
-                  <select className="mt-2 w-full rounded-md border px-3 py-2 text-sm" defaultValue={order.status} name="status" required>
-                    {orderStatuses.map((status) => (
+                  <span className="text-sm font-medium text-steel">Manual operational status</span>
+                  <select
+                    className="mt-2 w-full rounded-md border px-3 py-2 text-sm"
+                    defaultValue={(operationalOrderStatuses as readonly string[]).includes(order.status) ? order.status : "paused"}
+                    name="status"
+                    required
+                  >
+                    {operationalOrderStatuses.map((status) => (
                       <option key={status} value={status}>
                         {status.replaceAll("_", " ")}
                       </option>
