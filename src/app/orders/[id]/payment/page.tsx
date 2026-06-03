@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { completeMockPaymentAction } from "@/app/actions/payments";
 import { AppShell } from "@/components/app-shell";
 import { StatusBadge } from "@/components/status-badge";
@@ -12,8 +12,6 @@ type PaymentPageProps = {
   params: Promise<{ id: string }>;
   searchParams?: Promise<{ error?: string | string[] }>;
 };
-
-const ORDERS_ROUTE = "/orders" as Route;
 
 function orderRoute(orderId: string): Route {
   return `/orders/${orderId}` as Route;
@@ -36,7 +34,7 @@ export default async function PaymentPage({ params, searchParams }: PaymentPageP
   const error = getError(await searchParams);
 
   if (!order) {
-    redirect(ORDERS_ROUTE);
+    notFound();
   }
 
   const payment = await getPaymentForOrder(profile.id, order.id);

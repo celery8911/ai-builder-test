@@ -4,7 +4,7 @@ import type { Route } from "next";
 import { redirect } from "next/navigation";
 import { requireProfile } from "@/lib/auth";
 import { getMyAdvertiser } from "@/lib/data/advertisers";
-import { cancelUnpaidOrder, createOrder, duplicateOrder } from "@/lib/data/orders";
+import { cancelUnpaidOrder, createOrder, duplicateOrder, submitDraftOrder } from "@/lib/data/orders";
 
 const NEW_ORDER_ROUTE = "/orders/new" as Route;
 const ORDERS_ROUTE = "/orders" as Route;
@@ -50,4 +50,11 @@ export async function duplicateOrderAction(formData: FormData) {
   const profile = await requireProfile();
   const newOrderId = await duplicateOrder(profile.id, String(formData.get("order_id") ?? ""));
   redirect(orderRoute(newOrderId));
+}
+
+export async function submitDraftOrderAction(formData: FormData) {
+  const profile = await requireProfile();
+  const orderId = String(formData.get("order_id") ?? "");
+  await submitDraftOrder(profile.id, orderId);
+  redirect(orderPaymentRoute(orderId));
 }

@@ -283,12 +283,12 @@ begin
     raise exception 'Advertisers can update only their own orders.';
   end if;
 
-  if old.status = 'draft' and new.status = 'draft' then
+  if old.status = 'draft' and new.status in ('draft', 'unpaid') then
     null;
   elsif old.status = 'unpaid' and new.status = 'cancelled' then
     null;
   else
-    raise exception 'Advertisers can update draft orders or cancel unpaid orders only.';
+    raise exception 'Advertisers can update draft orders, submit drafts for payment, or cancel unpaid orders only.';
   end if;
 
   if new.review_reason is distinct from old.review_reason
@@ -446,7 +446,10 @@ with check (
   public.is_admin()
   or (
     created_by = auth.uid()
-    and status in ('draft', 'cancelled')
+    and status in ('draft', 'unpaid', 'cancelled')
+    and review_reason is null
+    and starts_at is null
+    and ends_at is null
   )
 );
 

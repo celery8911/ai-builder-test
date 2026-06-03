@@ -100,6 +100,14 @@ function validateBudget(value: string): number {
   return budget;
 }
 
+function validateEmail(value: string): string {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    throw new Error("Invoice email must be a valid email address.");
+  }
+
+  return value;
+}
+
 function validateDuration(value: string): number {
   const duration = Number(value);
   if (!allowedDurations.includes(duration as (typeof allowedDurations)[number])) {
@@ -130,7 +138,7 @@ function parseOrderForm(userId: string, advertiserId: string, formData: FormData
     budget_amount: validateBudget(requireFormValue(formData, "budget_amount", "Budget")),
     currency: validateCurrency(getFormValue(formData, "currency")),
     invoice_name: requireFormValue(formData, "invoice_name", "Invoice name"),
-    invoice_email: requireFormValue(formData, "invoice_email", "Invoice email"),
+    invoice_email: validateEmail(requireFormValue(formData, "invoice_email", "Invoice email")),
     invoice_address: requireFormValue(formData, "invoice_address", "Invoice address"),
     status: "unpaid",
     review_reason: null,
@@ -214,6 +222,30 @@ export async function duplicateOrder(userId: string, orderId: string): Promise<s
   }
 
   return data.id as string;
+}
+
+export async function submitDraftOrder(userId: string, orderId: string): Promise<void> {
+  if (!orderId) {
+    throw new Error("Order ID is required.");
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("ad_orders")
+    .update({ status: "unpaid" })
+    .eq("id", orderId)
+    .eq("created_by", userId)
+    .eq("status", "draft")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Unable to submit order: ${error.message}`);
+  }
+
+  if (!data) {
+    throw new Error("Only draft orders can be submitted for payment.");
+  }
 }
 
 export async function cancelUnpaidOrder(userId: string, orderId: string): Promise<void> {

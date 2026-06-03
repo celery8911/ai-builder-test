@@ -1,7 +1,7 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { cancelOrderAction, duplicateOrderAction } from "@/app/actions/orders";
+import { notFound } from "next/navigation";
+import { cancelOrderAction, duplicateOrderAction, submitDraftOrderAction } from "@/app/actions/orders";
 import { AdPreview } from "@/components/ad-preview";
 import { AppShell } from "@/components/app-shell";
 import { MetricCard } from "@/components/metric-card";
@@ -30,12 +30,14 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
   const order = await getMyOrder(profile.id, id);
 
   if (!order) {
-    redirect(ORDERS_ROUTE);
+    notFound();
   }
 
   const [metrics, payment] = await Promise.all([getOrderMetrics(order.id), getPaymentForOrder(profile.id, order.id)]);
+  const canSubmitDraft = order.status === "draft";
   const canPay = order.status === "unpaid" || order.status === "payment_processing";
   const canCancel = order.status === "unpaid";
+  const paymentStatus = payment?.status ?? (order.status === "draft" ? "draft" : "unpaid");
 
   return (
     <AppShell profile={profile}>
@@ -49,11 +51,18 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               <h1 className="mt-2 text-2xl font-semibold text-ink">{order.title}</h1>
               <div className="mt-4 flex flex-wrap items-center gap-2">
                 <StatusBadge value={order.status} />
-                {payment ? <StatusBadge value={payment.status} /> : <StatusBadge value="unpaid" />}
+                <StatusBadge value={paymentStatus} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {canPay ? (
+              {canSubmitDraft ? (
+                <form action={submitDraftOrderAction}>
+                  <input name="order_id" type="hidden" value={order.id} />
+                  <button className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" type="submit">
+                    Submit to payment
+                  </button>
+                </form>
+              ) : canPay ? (
                 <Link className="rounded-md bg-moss px-4 py-2 text-sm font-medium text-white transition hover:bg-ink" href={orderPaymentRoute(order.id)}>
                   Pay
                 </Link>
@@ -142,7 +151,9 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-steel">Payment</dt>
-                <dd>{payment ? <StatusBadge value={payment.status} /> : <StatusBadge value="unpaid" />}</dd>
+                <dd>
+                  <StatusBadge value={paymentStatus} />
+                </dd>
               </div>
               <div className="flex justify-between gap-4">
                 <dt className="text-steel">Spend</dt>
@@ -156,7 +167,7 @@ export default async function OrderDetailPage({ params }: OrderDetailPageProps) 
             <div className="mt-4 grid gap-3 text-sm">
               <div className="flex items-center justify-between gap-4">
                 <span className="text-steel">Payment</span>
-                <StatusBadge value={payment?.status ?? "unpaid"} />
+                <StatusBadge value={paymentStatus} />
               </div>
               <div className="flex items-center justify-between gap-4">
                 <span className="text-steel">Admin review</span>

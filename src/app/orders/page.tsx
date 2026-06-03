@@ -56,7 +56,11 @@ export default async function OrdersPage() {
                   </span>
                   <StatusBadge value={order.status} />
                   <span className="text-sm font-medium text-ink">{formatCurrency(Number(order.budget_amount), order.currency)}</span>
-                  {order.status === "unpaid" || order.status === "payment_processing" ? (
+                  {order.status === "draft" ? (
+                    <Link className="text-sm font-medium text-moss hover:text-ink" href={orderRoute(order.id)}>
+                      Open
+                    </Link>
+                  ) : order.status === "unpaid" || order.status === "payment_processing" ? (
                     <Link className="text-sm font-medium text-moss hover:text-ink" href={orderPaymentRoute(order.id)}>
                       Pay
                     </Link>
